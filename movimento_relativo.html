@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movimento Relativo — Pega-pega</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --ca:#e65100;   /* corredor A */
+    --cb:#1565c0;   /* corredor B */
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+
+  .grupo{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .grupo:last-of-type{border-bottom:none;padding-bottom:0;margin-bottom:0}
+  .tit{font-size:.85rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:10px}
+  .tit.a{color:var(--ca)} .tit.b{color:var(--cb)}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 26px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;height:26px}
+  .ca input[type=range]{accent-color:#e65100}
+  .cb input[type=range]{accent-color:#1565c0}
+  .toggles{display:flex;gap:26px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .linha{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+
+  .graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+  .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .res .lbl{font-size:.85rem;color:var(--muted);margin-bottom:2px}
+  .res .val{font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .res.enc .val{color:var(--ok)}
+  .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.hist{background:#fff8e1;color:#8d6e00}
+  .eq{
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    font-family:"Cambria Math",Georgia,serif;font-size:1.02rem;color:var(--muted);line-height:1.9;
+  }
+  .eq b{color:var(--ink)}
+  sub{font-size:.70em;margin-left:-2px;vertical-align:-.28em;line-height:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Movimento relativo — pega-pega</h1>
+    <p>Dois corredores em uma pista de 100 m. Ajuste a posição inicial, a velocidade e a aceleração de cada um, descubra se e quando um alcança o outro — e troque o referencial para ver o movimento de um deles a partir do outro.</p>
+  </header>
+
+  <div class="panel">
+    <div class="playbar">
+      <button id="btnPlay">▶ Iniciar</button>
+      <button id="btnReset" class="sec">↺ Reiniciar</button>
+      <span class="t" id="tClock">t = 0,00 s</span>
+    </div>
+    <canvas id="cvAnim" width="1000" height="330"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="grupo ca">
+      <div class="tit a">Corredor A</div>
+      <div class="controls">
+        <div class="ctrl">
+          <label><span>Posição inicial x<sub>A</sub></span> <b id="vxA">0 m</b></label>
+          <input type="range" id="xA" min="0" max="100" step="1" value="0">
+        </div>
+        <div class="ctrl">
+          <label><span>Velocidade v<sub>A</sub></span> <b id="vvA">8,0 m/s</b></label>
+          <input type="range" id="vA" min="0" max="12" step="0.1" value="8">
+        </div>
+        <div class="ctrl">
+          <label><span>Aceleração a<sub>A</sub></span> <b id="vaA">0,0 m/s²</b></label>
+          <input type="range" id="aA" min="0" max="3" step="0.1" value="0">
+        </div>
+      </div>
+    </div>
+    <div class="grupo cb">
+      <div class="tit b">Corredor B</div>
+      <div class="controls">
+        <div class="ctrl">
+          <label><span>Posição inicial x<sub>B</sub></span> <b id="vxB">30 m</b></label>
+          <input type="range" id="xB" min="0" max="100" step="1" value="30">
+        </div>
+        <div class="ctrl">
+          <label><span>Velocidade v<sub>B</sub></span> <b id="vvB">5,0 m/s</b></label>
+          <input type="range" id="vB" min="-12" max="12" step="0.1" value="5">
+        </div>
+        <div class="ctrl">
+          <label><span>Aceleração a<sub>B</sub></span> <b id="vaB">0,0 m/s²</b></label>
+          <input type="range" id="aB" min="-3" max="3" step="0.1" value="0">
+        </div>
+      </div>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="showAxes"> Sistema de coordenadas</label>
+      <div class="linha">
+        <label for="ref" style="margin:0">Referencial</label>
+        <select id="ref">
+          <option value="solo" selected>solo (pista)</option>
+          <option value="A">corredor A</option>
+          <option value="B">corredor B</option>
+        </select>
+      </div>
+      <div class="linha">
+        <label for="speed" style="margin:0">Velocidade da animação</label>
+        <select id="speed">
+          <option value="2">2×</option>
+          <option value="1" selected>1×</option>
+          <option value="0.5">½×</option>
+          <option value="0.25">¼×</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="graphs">
+      <canvas id="cvX" width="490" height="270"></canvas>
+      <canvas id="cvV" width="490" height="270"></canvas>
+    </div>
+    <div class="results">
+      <div class="res enc"><div class="lbl">Instante do encontro</div><div class="val" id="rT">—</div></div>
+      <div class="res"><div class="lbl">Posição do encontro (na pista)</div><div class="val" id="rX">—</div></div>
+      <div class="res"><div class="lbl">Distância inicial</div><div class="val" id="rD">—</div></div>
+      <div class="res"><div class="lbl">Velocidade relativa inicial</div><div class="val" id="rV">—</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="status ok" id="status"></div>
+    <div class="eq" id="eqs"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
+const cvX = $('cvX'), ctxX = cvX.getContext('2d');
+const cvV = $('cvV'), ctxV = cvV.getContext('2d');
+const PISTA = 100;
+
+function state(){
+  return {
+    xA:+$('xA').value, vA:+$('vA').value, aA:+$('aA').value,
+    xB:+$('xB').value, vB:+$('vB').value, aB:+$('aB').value,
+    ref: $('ref').value
+  };
+}
+const posA = (s,t) => s.xA + s.vA*t + 0.5*s.aA*t*t;
+const posB = (s,t) => s.xB + s.vB*t + 0.5*s.aB*t*t;
+const velA = (s,t) => s.vA + s.aA*t;
+const velB = (s,t) => s.vB + s.aB*t;
+
+// raízes de x_B(t) − x_A(t) = 0
+function encontros(s){
+  const C = s.xB - s.xA, B = s.vB - s.vA, A = 0.5*(s.aB - s.aA);
+  if(Math.abs(A) < 1e-12){
+    if(Math.abs(B) < 1e-12) return [];
+    const t = -C/B;
+    return t > 1e-9 ? [t] : [];
+  }
+  const D = B*B - 4*A*C;
+  if(D < 0) return [];
+  const r = Math.sqrt(D);
+  return [(-B-r)/(2*A), (-B+r)/(2*A)].filter(t => t > 1e-9).sort((p,q)=>p-q);
+}
+
+// deslocamento do referencial escolhido
+function refOff(s,t){
+  if(s.ref === 'A') return posA(s,t) - s.xA;
+  if(s.ref === 'B') return posB(s,t) - s.xB;
+  return 0;
+}
+function refVel(s,t){
+  if(s.ref === 'A') return velA(s,t);
+  if(s.ref === 'B') return velB(s,t);
+  return 0;
+}
+
+let S=null, tEnd=1, enc=[], simTime=0, playing=false, lastFrame=null;
+
+function recompute(){
+  S = state();
+  enc = encontros(S);
+  // instante em que ambos deixaram a faixa visível
+  let tFora = 60;
+  for(let t=0; t<=60; t+=0.05){
+    const a = posA(S,t), b = posB(S,t);
+    if((a < -5 || a > PISTA+5) && (b < -5 || b > PISTA+5)){ tFora = t; break; }
+  }
+  if(enc.length){
+    const ultimo = enc[enc.length-1] <= tFora ? enc[enc.length-1] : enc[0];
+    tEnd = Math.min(Math.max(ultimo*1.25, ultimo + 1), tFora + 2, 60);
+  } else {
+    tEnd = Math.min(tFora, 30);
+  }
+  tEnd = Math.max(tEnd, 1);
+  simTime = 0; playing = false; lastFrame = null;
+  $('btnPlay').textContent = '▶ Iniciar';
+  updatePanels();
+  drawAll();
+}
+
+// ---------- corredor ----------
+function corredor(ctx, xp, gy, cor, fase, movendo, dir){
+  ctx.strokeStyle = cor; ctx.fillStyle = cor;
+  ctx.lineWidth = 3.4; ctx.lineCap='round'; ctx.lineJoin='round';
+  const q = gy-22, o = gy-34, c = gy-41;
+  const inc = movendo ? dir*3.5 : 0;
+  ctx.beginPath(); ctx.arc(xp+inc*1.3, c, 4.6, 0, 2*Math.PI); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(xp+inc, o); ctx.lineTo(xp, q); ctx.stroke();
+  if(movendo){
+    const s1 = Math.sin(fase), s2 = Math.sin(fase+Math.PI);
+    [s1,s2].forEach(sw=>{
+      const kx = xp + dir*sw*7.5, ky = q+11;
+      const fx = kx + dir*(sw>0? sw*7 : sw*2.5), fy = ky + 11 - Math.max(0,-sw)*3;
+      ctx.beginPath(); ctx.moveTo(xp,q); ctx.lineTo(kx,ky); ctx.lineTo(fx, Math.min(fy,gy)); ctx.stroke();
+    });
+    [s2,s1].forEach(sw=>{
+      const ex = xp+inc + dir*sw*6.5, ey = o+8;
+      const hx = ex + dir*sw*5, hy = ey + 5 - Math.max(0,sw)*7;
+      ctx.beginPath(); ctx.moveTo(xp+inc,o); ctx.lineTo(ex,ey); ctx.lineTo(hx,hy); ctx.stroke();
+    });
+  } else {
+    ctx.beginPath(); ctx.moveTo(xp,q); ctx.lineTo(xp-3.5,gy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xp,q); ctx.lineTo(xp+3.5,gy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xp+inc,o); ctx.lineTo(xp-3,q-2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xp+inc,o); ctx.lineTo(xp+3,q-2); ctx.stroke();
+  }
+}
+
+function drawAnim(){
+  const W = cvA.width, H = cvA.height;
+  ctxA.clearRect(0,0,W,H);
+  const s = S, t = Math.min(simTime, tEnd);
+  const off = refOff(s,t);
+  const pad = 60;
+  const px = x => pad + ((x - off)/PISTA)*(W - 2*pad);
+  const gyA = 128, gyB = 246;    // duas raias: A em cima, B embaixo
+
+  // o chão inteiro acompanha o referencial: as hachuras deslizam junto com as marcas
+  const escala = (W - 2*pad)/PISTA;
+  let desl = (off*escala) % 26; if(desl < 0) desl += 26;
+  [gyA, gyB].forEach(gy=>{
+    ctxA.strokeStyle = '#b8c2cc'; ctxA.lineWidth = 2;
+    ctxA.beginPath(); ctxA.moveTo(20, gy); ctxA.lineTo(W-20, gy); ctxA.stroke();
+    ctxA.lineWidth = 1;
+    for(let hx = 26 - desl; hx < W-20; hx += 26){
+      if(hx < 22) continue;
+      ctxA.beginPath(); ctxA.moveTo(hx, gy); ctxA.lineTo(hx-10, gy+10); ctxA.stroke();
+    }
+  });
+
+  // marcas da pista (deslocam-se quando o referencial é um dos corredores)
+  ctxA.fillStyle = '#5c6b7a'; ctxA.font = '12px "Segoe UI", Arial'; ctxA.textAlign='center';
+  ctxA.strokeStyle = '#c9d3dc'; ctxA.lineWidth = 1.2;
+  for(let m = 0; m <= PISTA; m += 10){
+    const xp = px(m);
+    if(xp < 12 || xp > W-12) continue;
+    ctxA.beginPath(); ctxA.moveTo(xp, gyB); ctxA.lineTo(xp, gyB+7); ctxA.stroke();
+    ctxA.fillText(String(m), xp, gyB+24);
+  }
+  if($('showAxes').checked){
+    ctxA.strokeStyle='#1e2a36'; ctxA.fillStyle='#1e2a36'; ctxA.lineWidth=2;
+    const y = gyB+44, x0 = px(0), x1 = W-30;
+    ctxA.beginPath(); ctxA.moveTo(Math.max(x0,20), y); ctxA.lineTo(x1, y); ctxA.stroke();
+    ctxA.beginPath(); ctxA.moveTo(x1,y); ctxA.lineTo(x1-10,y-5); ctxA.lineTo(x1-10,y+5);
+    ctxA.closePath(); ctxA.fill();
+    ctxA.font='600 15px "Segoe UI",Arial'; ctxA.textAlign='center';
+    ctxA.fillText('x', x1-4, y-12);
+  }
+
+  // encontro assinalado
+  if(enc.length && simTime >= enc[0] - 1e-9){
+    const te = enc[0];
+    const xe = posA(s,te) - refOff(s,t) + (0);
+    const xp = px(posA(s,te));
+    if(xp > 10 && xp < W-10){
+      ctxA.setLineDash([5,4]); ctxA.strokeStyle='#2e7d32'; ctxA.lineWidth=1.6;
+      ctxA.beginPath(); ctxA.moveTo(xp, gyA-58); ctxA.lineTo(xp, gyB); ctxA.stroke();
+      ctxA.setLineDash([]);
+      ctxA.fillStyle='#2e7d32'; ctxA.font='600 12px "Segoe UI",Arial'; ctxA.textAlign='center';
+      ctxA.fillText('encontro', xp, gyA-64);
+    }
+  }
+
+  const pa = posA(s,t), pb = posB(s,t);
+  const va = velA(s,t) - refVel(s,t), vb = velB(s,t) - refVel(s,t);
+  const fA = (pa - s.xA)/1.6*2*Math.PI, fB = (pb - s.xB)/1.6*2*Math.PI;
+  corredor(ctxA, px(pb), gyB, '#1565c0', fB, Math.abs(vb) > 0.05 && simTime < tEnd, Math.sign(vb)||1);
+  corredor(ctxA, px(pa), gyA, '#e65100', fA, Math.abs(va) > 0.05 && simTime < tEnd, Math.sign(va)||1);
+
+  // selo indicando o corredor que serve de referencial (fica parado na tela)
+  if(s.ref !== 'solo'){
+    const fixo = s.ref === 'A' ? {x:px(pa), gy:gyA, cor:'#e65100'} : {x:px(pb), gy:gyB, cor:'#1565c0'};
+    ctxA.setLineDash([3,3]); ctxA.strokeStyle = fixo.cor; ctxA.lineWidth = 1.4;
+    ctxA.beginPath(); ctxA.arc(fixo.x, fixo.gy - 20, 30, 0, 2*Math.PI); ctxA.stroke();
+    ctxA.setLineDash([]);
+    ctxA.fillStyle = fixo.cor; ctxA.font = '600 11px "Segoe UI",Arial'; ctxA.textAlign = 'center';
+    ctxA.fillText('referencial — parado na tela', fixo.x, fixo.gy + 16);
+  }
+
+  // rótulos das raias
+  ctxA.textAlign='left'; ctxA.font='600 13px "Segoe UI",Arial';
+  ctxA.fillStyle='#e65100'; ctxA.fillText('A', 24, gyA-46);
+  ctxA.fillStyle='#1565c0'; ctxA.fillText('B', 24, gyB-46);
+
+  // referencial em destaque
+  ctxA.textAlign='right'; ctxA.font='12px "Segoe UI",Arial'; ctxA.fillStyle='#5c6b7a';
+  const nomeRef = s.ref === 'solo' ? 'referencial: solo (a pista está parada)'
+                : 'referencial: corredor ' + s.ref + ' (a pista se move)';
+  ctxA.fillText(nomeRef, W-24, 22);
+
+  $('tClock').textContent = 't = ' + fmt(Math.min(simTime,tEnd),2) + ' s';
+}
+
+// ---------- gráficos ----------
+function drawGraph(cv, ctx, title, fA, fB, unidade){
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  const L = 62, Rm = 15, T = 34, B = 44;
+  const pw = W-L-Rm, ph = H-T-B;
+  let maxV = -1e9, minV = 1e9;
+  for(let i=0;i<=120;i++){
+    const t = tEnd*i/120;
+    [fA(t), fB(t)].forEach(v => { if(v>maxV) maxV=v; if(v<minV) minV=v; });
+  }
+  const span = maxV-minV;
+  maxV += span*0.08 || 1; minV -= span*0.08 || 1;
+
+  const X = t => L + (t/tEnd)*pw;
+  const Y = v => T + ph*(maxV - v)/(maxV - minV);
+
+  ctx.strokeStyle='#e4eaf0'; ctx.lineWidth=1;
+  ctx.font='12px "Segoe UI",Arial'; ctx.fillStyle='#5c6b7a';
+  for(let i=0;i<=4;i++){
+    const vv = minV + (maxV-minV)*i/4, yy=Y(vv);
+    ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(W-Rm,yy); ctx.stroke();
+    ctx.textAlign='right'; ctx.fillText(fmt(vv,(maxV-minV)<5?2:1), L-6, yy+4);
+  }
+  for(let i=0;i<=5;i++){
+    const tt = tEnd*i/5, xx=X(tt);
+    ctx.beginPath(); ctx.moveTo(xx,T); ctx.lineTo(xx,T+ph); ctx.stroke();
+    ctx.textAlign='center'; ctx.fillText(fmt(tt,tEnd<2?2:1), xx, T+ph+18);
+  }
+  if(minV < 0 && maxV > 0){
+    ctx.strokeStyle='#9aa7b3'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(L,Y(0)); ctx.lineTo(W-Rm,Y(0)); ctx.stroke();
+  }
+  ctx.strokeStyle='#9aa7b3'; ctx.lineWidth=1.5; ctx.strokeRect(L,T,pw,ph);
+  ctx.fillStyle='#1e2a36'; ctx.font='600 15px "Segoe UI",Arial'; ctx.textAlign='left';
+  ctx.fillText(title, L, 20);
+  ctx.font='12px "Segoe UI",Arial'; ctx.fillStyle='#5c6b7a'; ctx.textAlign='center';
+  ctx.fillText('Tempo, t (s)', L+pw/2, H-8);
+
+  // marca do encontro
+  if(enc.length && enc[0] <= tEnd){
+    ctx.save(); ctx.beginPath(); ctx.rect(L,T,pw,ph); ctx.clip();
+    ctx.setLineDash([5,4]); ctx.strokeStyle='#2e7d32'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(X(enc[0]),T); ctx.lineTo(X(enc[0]),T+ph); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+  }
+
+  [[fA,'#e65100'],[fB,'#1565c0']].forEach(([f,cor])=>{
+    ctx.save(); ctx.beginPath(); ctx.rect(L,T,pw,ph); ctx.clip();
+    ctx.strokeStyle=cor; ctx.lineWidth=2.4; ctx.beginPath();
+    let ini=false;
+    for(let i=0;i<=240;i++){
+      const t = tEnd*i/240;
+      if(t > simTime) break;
+      const xx=X(t), yy=Y(f(t));
+      if(!ini){ ctx.moveTo(xx,yy); ini=true; } else ctx.lineTo(xx,yy);
+    }
+    ctx.stroke(); ctx.restore();
+  });
+
+  ctx.font='600 13px "Segoe UI",Arial'; ctx.textAlign='right';
+  ctx.fillStyle='#1565c0'; ctx.fillText('B', W-Rm-6, 20);
+  ctx.fillStyle='#e65100'; ctx.fillText('A', W-Rm-24, 20);
+}
+
+function drawGraphs(){
+  const s = S;
+  const tituloX = s.ref === 'solo' ? 'Posição, x (m)' : 'Posição relativa a ' + s.ref + ' (m)';
+  const tituloV = s.ref === 'solo' ? 'Velocidade, v (m/s)' : 'Velocidade relativa a ' + s.ref + ' (m/s)';
+  drawGraph(cvX, ctxX, tituloX,
+    t => posA(s,t) - refOff(s,t), t => posB(s,t) - refOff(s,t), 'm');
+  drawGraph(cvV, ctxV, tituloV,
+    t => velA(s,t) - refVel(s,t), t => velB(s,t) - refVel(s,t), 'm/s');
+}
+
+function drawAll(){ drawAnim(); drawGraphs(); }
+
+// ---------- painéis ----------
+function updatePanels(){
+  const s = S;
+  $('vxA').textContent = s.xA + ' m';
+  $('vvA').textContent = fmt(s.vA,1) + ' m/s';
+  $('vaA').textContent = fmt(s.aA,1) + ' m/s²';
+  $('vxB').textContent = s.xB + ' m';
+  $('vvB').textContent = fmt(s.vB,1) + ' m/s';
+  $('vaB').textContent = fmt(s.aB,1) + ' m/s²';
+
+  const d0 = s.xB - s.xA, dv0 = s.vB - s.vA;
+  $('rD').textContent = fmt(Math.abs(d0),1) + ' m';
+  $('rV').textContent = fmt(dv0,1) + ' m/s';
+  if(enc.length){
+    $('rT').textContent = fmt(enc[0],2) + ' s';
+    $('rX').textContent = fmt(posA(s,enc[0]),1) + ' m';
+  } else {
+    $('rT').textContent = '—';
+    $('rX').textContent = '—';
+  }
+
+  const st = $('status');
+  if(!enc.length){
+    st.className = 'status hist';
+    st.textContent = '⚠ Não há encontro: com estes valores, a distância entre A e B nunca chega a zero. Observe no gráfico de posição que as curvas não se cruzam.';
+  } else {
+    st.className = 'status ok';
+    const xe = posA(s,enc[0]);
+    let msg = '✓ Encontro em t = ' + fmt(enc[0],2) + ' s, na posição x = ' + fmt(xe,1) + ' m.';
+    if(xe < 0 || xe > PISTA) msg += ' Atenção: esse ponto fica fora da pista de 100 m.';
+    if(enc.length > 1) msg += ' Há um segundo encontro em t = ' + fmt(enc[1],2) +
+      ' s — as acelerações são diferentes, e um deles alcança o outro duas vezes.';
+    st.textContent = msg;
+  }
+
+  const sinal = v => (v >= 0 ? '+ ' : '− ') + fmt(Math.abs(v),1);
+  let eq = '<b>Funções horárias:</b> &nbsp; ' +
+    'x<sub>A</sub>(t) = ' + s.xA + ' ' + sinal(s.vA) + '·t ' + (s.aA ? sinal(s.aA/2) + '·t²' : '') + ' &nbsp;&nbsp;&nbsp; ' +
+    'x<sub>B</sub>(t) = ' + s.xB + ' ' + sinal(s.vB) + '·t ' + (s.aB ? sinal(s.aB/2) + '·t²' : '') + '<br>' +
+    '<b>Condição de encontro:</b> &nbsp; x<sub>A</sub>(t) = x<sub>B</sub>(t) &nbsp;→&nbsp; ' +
+    'a posição relativa x<sub>B</sub> − x<sub>A</sub> se anula.';
+  if(s.ref !== 'solo'){
+    const outro = s.ref === 'A' ? 'B' : 'A';
+    eq += '<br><b>No referencial de ' + s.ref + ':</b> &nbsp; ' + s.ref + ' está parado, a pista se move, ' +
+      'e ' + outro + ' se aproxima com a velocidade relativa. O encontro acontece quando ' + outro +
+      ' chega à posição de ' + s.ref + '.';
+  }
+  $('eqs').innerHTML = eq;
+}
+
+// ---------- animação ----------
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame===null) lastFrame = ts;
+  const dt = Math.min((ts-lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  simTime += dt * (+$('speed').value);
+  if(simTime >= tEnd){ simTime = tEnd; playing = false; $('btnPlay').textContent='▶ Iniciar'; }
+  drawAll();
+  if(playing) requestAnimationFrame(frame);
+}
+$('btnPlay').addEventListener('click', ()=>{
+  if(playing){ playing=false; $('btnPlay').textContent='▶ Continuar'; }
+  else {
+    if(simTime >= tEnd) simTime = 0;
+    playing = true; lastFrame = null;
+    $('btnPlay').textContent='⏸ Pausar';
+    requestAnimationFrame(frame);
+  }
+});
+$('btnReset').addEventListener('click', recompute);
+['xA','vA','aA','xB','vB','aB'].forEach(id => $(id).addEventListener('input', recompute));
+['showAxes','ref'].forEach(id => $(id).addEventListener('change', drawAll));
+
+recompute();
+</script>
+</body>
+</html>

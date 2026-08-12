@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marés — Galileu vs. Newton</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --agua:#1565c0; --lua:#9aa7b3; --sol:#e6a817;
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+
+  .playbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+
+  .modelrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;border-radius:0;background:#fff;color:var(--muted);font-weight:600;padding:8px 18px}
+  .seg button.on{background:var(--agua);color:#fff}
+  .seg button:not(:last-child){border-right:1px solid var(--line)}
+
+  .toggles{display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    padding-top:12px;border-top:1px solid var(--line)}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles label.off{color:#a8b3bd;cursor:not-allowed}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+
+  .nota{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.93rem;color:#5c6b7a;background:#f6f8fa;line-height:1.55}
+
+  .simgrid{display:grid;grid-template-columns:1fr 260px;gap:16px;align-items:start;margin-bottom:16px}
+  .simgrid .panel{margin-bottom:0}
+  @media (max-width:900px){.simgrid{grid-template-columns:1fr}}
+  .side .grupo{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+  .side .grupo:last-of-type{border-bottom:none;margin-bottom:0;padding-bottom:0}
+  .side .tit{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:9px}
+  .side label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer;margin-bottom:8px}
+  .side label.off{color:#a8b3bd;cursor:not-allowed}
+  .side .linha{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.92rem;color:var(--muted)}
+  .side select{font:inherit;font-size:.9rem;padding:4px 8px;border:1px solid var(--line);
+    border-radius:6px;background:#fff;color:var(--ink)}
+  .tabbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tabbar button{background:#fff;color:var(--muted);border:1px solid var(--line);font-weight:600;font-size:.92rem;padding:8px 16px}
+  .tabbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tabpanel{display:none}
+  .tabpanel.on{display:block}
+
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .res .lbl{font-size:.85rem;color:var(--muted);margin-bottom:2px}
+  .res .val{font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.hist{background:#fff8e1;color:#8d6e00}
+  .status.flat{background:#eef2f6;color:var(--muted)}
+  .eq{
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    font-family:"Cambria Math",Georgia,serif;font-size:1.0rem;color:var(--muted);line-height:1.9;
+  }
+  .eq b{color:var(--ink)}
+  sub{font-size:.72em;margin-left:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Marés</h1>
+    <p>Um planeta coberto de água, girando sob a influência da Lua e do Sol. Compare a explicação de Galileu (a água "chacoalhada" pelo movimento da própria Terra) com a de Newton (a força diferencial de gravidade).</p>
+  </header>
+
+  <div class="panel">
+    <div class="playbar">
+      <button id="btnPlay">▶ Iniciar</button>
+      <button id="btnReset" class="sec">↺ Reiniciar</button>
+      <button id="btnDia" class="sec">+1 dia</button>
+      <span class="t" id="tClock">Dia 0 · 0h00min</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="modelrow" style="margin-bottom:0">
+      <b style="color:var(--muted);font-size:.92rem">Modelo:</b>
+      <div class="seg">
+        <button id="btnGalileu">Galileu</button>
+        <button id="btnNewton" class="on">Newton</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="simgrid">
+    <div class="panel">
+      <div class="tabbar">
+        <button class="tabbtn on" data-tab="tab1">Escala planetária</button>
+        <button class="tabbtn" data-tab="tab2">Nível do mar</button>
+      </div>
+      <div class="tabpanel on" id="tab1">
+        <canvas id="cv1" width="760" height="540"></canvas>
+      </div>
+      <div class="tabpanel" id="tab2">
+        <canvas id="cv2" width="760" height="360"></canvas>
+      </div>
+    </div>
+
+    <div class="panel side">
+      <div class="grupo">
+        <div class="tit">Influência</div>
+        <label id="lblLua"><input type="checkbox" id="moonOn" checked> Lua</label>
+        <label id="lblSol"><input type="checkbox" id="sunOn" checked> Sol</label>
+      </div>
+      <div class="grupo">
+        <div class="tit">Tempo</div>
+        <div class="linha">
+          <label for="speed" style="margin:0">Velocidade</label>
+          <select id="speed">
+            <option value="1">1 h/s</option>
+            <option value="6" selected>6 h/s</option>
+          </select>
+        </div>
+      </div>
+      <div class="grupo">
+        <div class="tit">Gráfico</div>
+        <div class="linha">
+          <label for="janela" style="margin:0">Janela</label>
+          <select id="janela">
+            <option value="2">2 dias</option>
+            <option value="7" selected>7 dias</option>
+            <option value="30">30 dias</option>
+          </select>
+        </div>
+      </div>
+      <p class="nota" id="notaModelo" style="margin-top:12px"></p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="results">
+      <div class="res"><div class="lbl">Nível da água no ponto</div><div class="val" id="rH">—</div></div>
+      <div class="res"><div class="lbl">Marés altas por dia</div><div class="val" id="rN">—</div></div>
+      <div class="res"><div class="lbl">Fase da Lua</div><div class="val" id="rLua" style="font-size:1.1rem">—</div></div>
+      <div class="res"><div class="lbl">Ciclo Lua–Sol</div><div class="val" id="rFase" style="font-size:1.1rem">—</div></div>
+    </div>
+    <div class="status ok" id="status"></div>
+    <div class="eq" id="eqs"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=2) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const D2R = Math.PI/180;
+
+// ---------- constantes do modelo (aproximações — ver materiais didáticos) ----------
+const OMEGA_TERRA = 360/24;              // graus/h — dia solar (o Sol está em direção fixa)
+const OMEGA_LUA   = 360/(27.3*24);       // graus/h — mês sideral aproximado
+const A_LUA = 0.36;   // m — amplitude de equilíbrio (referência)
+const A_SOL = 0.16;   // m
+const A_GAL = 0.40;   // m — ilustrativo (o modelo de Galileu não é quantitativo)
+
+function mod360(a){ a = a % 360; return a < 0 ? a + 360 : a; }
+function thetaTerra(t){ return mod360(OMEGA_TERRA*t); }   // ângulo do ponto de observação
+function thetaLua(t){ return mod360(OMEGA_LUA*t); }       // Sol fixo em 0°
+
+// amplitude máxima possível — usada para normalizar o desenho
+// amplitude de referência do desenho: fixa, para que o tamanho da elipse
+// reflita a intensidade real da maré (a solar é bem mais fraca que a lunar)
+function ampMax(s){ return s.model === 'galileu' ? A_GAL : (A_LUA + A_SOL); }
+
+// nível da água (m, relativo ao nível médio) na direção φ (rad), no instante t
+function nivelEmAngulo(phi, t, s){
+  if(s.model === 'galileu'){
+    // a água se acumula na borda de trás da bacia quando as velocidades se somam
+    // (lado oposto ao Sol, φ = 180°): maré alta à meia-noite
+    return -A_GAL*Math.cos(phi);
+  }
+  const tl = thetaLua(t)*D2R;
+  let h = 0;
+  if(s.moonOn) h += A_LUA*Math.cos(2*(phi - tl));
+  if(s.sunOn)  h += A_SOL*Math.cos(2*phi);
+  return h;
+}
+// nível no ponto de observação (que gira junto com a Terra)
+function nivelNoPonto(t, s){
+  return nivelEmAngulo(thetaTerra(t)*D2R, t, s);
+}
+
+// ---------- estado ----------
+let t = 0;                 // horas simuladas
+let playing = false, lastFrame = null;
+let model = 'newton';
+let activeTab = 'tab1';
+
+function state(){
+  return { model, moonOn:$('moonOn').checked, sunOn:$('sunOn').checked };
+}
+
+// ================= TAB 1 — escala planetária =================
+const cv1 = $('cv1'), ctx1 = cv1.getContext('2d');
+const CX = 380, CY = 250, R = 112, ESP = 56;   // geometria comum
+
+// --- fase da Lua vista da Terra (θ: 0° = nova, 180° = cheia) ---
+function nomeFase(th){
+  const d = mod360(th);
+  if(d<=12 || d>=348) return 'Lua nova';
+  if(Math.abs(d-90)<=12) return 'Quarto crescente';
+  if(Math.abs(d-180)<=12) return 'Lua cheia';
+  if(Math.abs(d-270)<=12) return 'Quarto minguante';
+  if(d<90) return 'Crescente côncava';
+  if(d<180) return 'Crescente gibosa';
+  if(d<270) return 'Minguante gibosa';
+  return 'Minguante côncava';
+}
+function desenhaFase(ctx, cx, cy, r, th){
+  const rad = mod360(th)*D2R;
+  const crescendo = mod360(th) < 180;
+  // disco escuro
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,2*Math.PI);
+  ctx.fillStyle = '#3f4a55'; ctx.fill();
+  // metade iluminada
+  ctx.beginPath();
+  if(crescendo) ctx.arc(cx,cy,r,-Math.PI/2,Math.PI/2,false);
+  else          ctx.arc(cx,cy,r,Math.PI/2,3*Math.PI/2,false);
+  ctx.closePath();
+  ctx.fillStyle = '#f7f4ea'; ctx.fill();
+  // terminador (elipse): subtrai luz na fase côncava, acrescenta na gibosa
+  const a = Math.abs(r*Math.cos(rad));
+  ctx.beginPath(); ctx.ellipse(cx,cy,a,r,0,0,2*Math.PI);
+  ctx.fillStyle = (Math.cos(rad) > 0) ? '#3f4a55' : '#f7f4ea';
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,2*Math.PI);
+  ctx.strokeStyle = '#8b98a4'; ctx.lineWidth = 1.2; ctx.stroke();
+}
+
+// --- Terra sólida com meridianos girando ---
+function desenhaTerra(ctx){
+  ctx.beginPath(); ctx.arc(CX, CY, R, 0, 2*Math.PI);
+  const gr = ctx.createRadialGradient(CX-R*0.3, CY-R*0.3, R*0.2, CX, CY, R);
+  gr.addColorStop(0,'#e3d7c0'); gr.addColorStop(1,'#cdbfa4');
+  ctx.fillStyle = gr; ctx.fill();
+  ctx.strokeStyle = '#ab9a7e'; ctx.lineWidth = 1.5; ctx.stroke();
+  const te = thetaTerra(t);
+  ctx.strokeStyle = 'rgba(150,133,105,0.55)'; ctx.lineWidth = 1;
+  for(let k=0;k<6;k++){
+    const a = (te + k*30)*D2R;
+    ctx.beginPath();
+    ctx.moveTo(CX+Math.cos(a)*R*0.97, CY+Math.sin(a)*R*0.97);
+    ctx.lineTo(CX-Math.cos(a)*R*0.97, CY-Math.sin(a)*R*0.97);
+    ctx.stroke();
+  }
+}
+
+// --- direção do Sol (apenas a direção: o Sol está muito distante) ---
+function desenhaDirecaoSol(ctx, ativo){
+  const y = CY, x0 = CX + R + ESP + 30, x1 = CX + R + ESP + 150;
+  ctx.strokeStyle = ativo ? '#e6a817' : '#e2dcc6';
+  ctx.lineWidth = ativo ? 3 : 1.6;
+  ctx.setLineDash(ativo ? [] : [6,5]);
+  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x0, y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x0, y); ctx.lineTo(x0+14, y-7); ctx.lineTo(x0+14, y+7);
+  ctx.closePath(); ctx.fillStyle = ativo ? '#e6a817' : '#e2dcc6'; ctx.fill();
+  ctx.fillStyle = ativo ? '#8a6a12' : '#b4ad95';
+  ctx.font = '600 13px "Segoe UI",Arial'; ctx.textAlign = 'center';
+  ctx.fillText('direção do Sol', (x0+x1)/2 + 6, y - 16);
+  ctx.font = '11px "Segoe UI",Arial';
+  ctx.fillText('(muito distante)', (x0+x1)/2 + 6, y + 22);
+}
+
+// ---------------- modelo de NEWTON ----------------
+// A soma dos dois harmônicos semidiurnos (Lua e Sol) é um ÚNICO harmônico semidiurno:
+//   A_lua·cos[2(φ−θ_lua)] + A_sol·cos(2φ) = A_res·cos[2(φ−γ)]
+// Por isso a superfície da água é um elipsoide: aqui, uma elipse de eixo maior na direção γ.
+function mareResultante(s){
+  const al = s.moonOn ? A_LUA : 0, as = s.sunOn ? A_SOL : 0;
+  const tl = thetaLua(t)*D2R;
+  const re = al*Math.cos(2*tl) + as, im = al*Math.sin(2*tl);
+  return { A: Math.hypot(re,im), gamma: Math.atan2(im,re)/2, al, as, tl };
+}
+// raio de uma elipse de semieixos a (maior) e b (menor), girada de γ
+function raioElipse(phi, a, b, gamma){
+  const c = Math.cos(phi-gamma), sn = Math.sin(phi-gamma);
+  return a*b/Math.sqrt(b*b*c*c + a*a*sn*sn);
+}
+
+function draw1Newton(s){
+  const aMax = ampMax(s);
+  const M = mareResultante(s);
+  // semieixos: na maré máxima possível, o eixo menor encosta na Terra sólida
+  const eixos = amp => aMax < 1e-6
+      ? {a:R+ESP/2, b:R+ESP/2}
+      : {a: R+ESP/2 + ESP/2*(amp/aMax), b: R+ESP/2 - ESP/2*(amp/aMax)};
+  const eT = eixos(M.A), eL = eixos(M.al);
+  const rTot = phi => raioElipse(phi, eT.a, eT.b, M.gamma);
+  const rLua = phi => raioElipse(phi, eL.a, eL.b, M.tl);
+
+  const contorno = (fn) => {
+    ctx1.beginPath();
+    for(let i=0;i<=360;i++){
+      const phi=i*D2R, r=fn(phi);
+      const x=CX+Math.cos(phi)*r, y=CY+Math.sin(phi)*r;
+      if(i===0) ctx1.moveTo(x,y); else ctx1.lineTo(x,y);
+    }
+    ctx1.closePath();
+  };
+
+  // água: azul quando há maré lunar; âmbar quando a maré é toda solar
+  const soSol = s.sunOn && !s.moonOn;
+  contorno(rTot);
+  ctx1.fillStyle = soSol ? 'rgba(230,168,23,0.50)' : 'rgba(21,101,192,0.38)';
+  ctx1.fill();
+
+  // faixa devida ao Sol — em segmentos, separando onde o Sol ACRESCENTA água
+  // (elipse total fora da só-Lua) de onde ele RETIRA (total dentro da só-Lua)
+  if(s.sunOn && s.moonOn){
+    const N = 720;
+    let seg = [], sinal = null;
+    const fechar = () => {
+      if(seg.length < 2) return;
+      ctx1.beginPath();
+      seg.forEach((ph,i)=>{
+        const r = rTot(ph), x = CX+Math.cos(ph)*r, y = CY+Math.sin(ph)*r;
+        if(i===0) ctx1.moveTo(x,y); else ctx1.lineTo(x,y);
+      });
+      for(let i=seg.length-1;i>=0;i--){
+        const ph = seg[i], r = rLua(ph);
+        ctx1.lineTo(CX+Math.cos(ph)*r, CY+Math.sin(ph)*r);
+      }
+      ctx1.closePath();
+      ctx1.fillStyle = sinal > 0 ? 'rgba(230,168,23,0.60)' : 'rgba(255,255,255,0.55)';
+      ctx1.fill();
+    };
+    for(let i=0;i<=N;i++){
+      const ph = i/N*2*Math.PI;
+      const sg = Math.sign(rTot(ph) - rLua(ph));
+      if(sinal === null){ sinal = sg; seg = [ph]; }
+      else if(sg === sinal){ seg.push(ph); }
+      else { seg.push(ph); fechar(); sinal = sg; seg = [ph]; }
+    }
+    fechar();
+    // contorno da maré que existiria só com a Lua
+    ctx1.setLineDash([5,4]); ctx1.strokeStyle = 'rgba(21,101,192,0.85)'; ctx1.lineWidth = 1.4;
+    contorno(rLua); ctx1.stroke(); ctx1.setLineDash([]);
+  }
+
+  // contorno da superfície total
+  ctx1.strokeStyle = '#1565c0'; ctx1.lineWidth = 2;
+  contorno(rTot); ctx1.stroke();
+
+  desenhaTerra(ctx1);
+
+  // ponto de observação, fixo no solo
+  const ap = thetaTerra(t)*D2R;
+  const pxs = CX+Math.cos(ap)*R, pys = CY+Math.sin(ap)*R;
+  const rw = rTot(ap);
+  ctx1.strokeStyle = '#c62828'; ctx1.lineWidth = 2.5; ctx1.setLineDash([4,3]);
+  ctx1.beginPath(); ctx1.moveTo(pxs,pys);
+  ctx1.lineTo(CX+Math.cos(ap)*rw, CY+Math.sin(ap)*rw); ctx1.stroke();
+  ctx1.setLineDash([]);
+  ctx1.beginPath(); ctx1.arc(pxs,pys,6,0,2*Math.PI);
+  ctx1.fillStyle='#c62828'; ctx1.fill();
+  ctx1.strokeStyle='#7a1414'; ctx1.lineWidth=1.5; ctx1.stroke();
+
+  desenhaDirecaoSol(ctx1, s.sunOn);
+
+  // Lua em órbita
+  const Rorb = R + ESP + 52;
+  const mx = CX+Math.cos(M.tl)*Rorb, my = CY+Math.sin(M.tl)*Rorb;
+  ctx1.beginPath(); ctx1.arc(CX,CY,Rorb,0,2*Math.PI);
+  ctx1.strokeStyle='#eceff2'; ctx1.lineWidth=1; ctx1.stroke();
+  ctx1.setLineDash([4,4]);
+  ctx1.strokeStyle = s.moonOn ? 'rgba(120,133,146,0.8)' : 'rgba(180,188,196,0.45)';
+  ctx1.beginPath(); ctx1.moveTo(CX,CY); ctx1.lineTo(mx,my); ctx1.stroke();
+  ctx1.setLineDash([]);
+  ctx1.save();
+  ctx1.beginPath(); ctx1.arc(mx,my,11,0,2*Math.PI);
+  ctx1.fillStyle = s.moonOn ? '#7d8a96' : '#dfe3e7'; ctx1.fill();
+  ctx1.clip();
+  ctx1.beginPath(); ctx1.rect(mx, my-13, 15, 26);
+  ctx1.fillStyle = s.moonOn ? '#e8e4d8' : '#eef1f3'; ctx1.fill();
+  ctx1.restore();
+  ctx1.beginPath(); ctx1.arc(mx,my,11,0,2*Math.PI);
+  ctx1.strokeStyle = s.moonOn ? '#5c6b7a' : '#b9c1c9'; ctx1.lineWidth=1.2; ctx1.stroke();
+  ctx1.fillStyle = s.moonOn ? '#5c6b7a' : '#a8b3bd';
+  ctx1.font='12px "Segoe UI",Arial'; ctx1.textAlign='center';
+  ctx1.fillText('Lua', mx, my-19);
+
+  // painel de fase
+  if(s.moonOn){
+    const fx=62, fy=56;
+    desenhaFase(ctx1, fx, fy, 24, thetaLua(t));
+    ctx1.fillStyle='#5c6b7a'; ctx1.font='11px "Segoe UI",Arial'; ctx1.textAlign='center';
+    ctx1.fillText('fase vista da Terra', fx, fy+40);
+    ctx1.fillStyle='#1e2a36'; ctx1.font='600 12px "Segoe UI",Arial';
+    ctx1.fillText(nomeFase(thetaLua(t)), fx, fy+56);
+  }
+
+  // legenda das cores
+  const ly = 500;
+  ctx1.textAlign='left'; ctx1.font='12px "Segoe UI",Arial';
+  const chip = (x, fill, stroke, txt) => {
+    ctx1.fillStyle = fill; ctx1.fillRect(x, ly-9, 16, 12);
+    ctx1.strokeStyle = stroke; ctx1.lineWidth = 1.4; ctx1.strokeRect(x, ly-9, 16, 12);
+    ctx1.fillStyle = '#5c6b7a'; ctx1.fillText(txt, x+24, ly+1);
+  };
+  if(s.moonOn && s.sunOn){
+    chip(60,  'rgba(21,101,192,0.38)', '#1565c0', 'maré da Lua');
+    chip(230, 'rgba(230,168,23,0.60)', '#e6a817', 'o Sol acrescenta');
+    chip(430, 'rgba(255,255,255,0.55)', '#b9c1c9', 'o Sol retira');
+  } else if(s.moonOn){
+    chip(230, 'rgba(21,101,192,0.38)', '#1565c0', 'maré devida à Lua');
+  } else if(s.sunOn){
+    chip(210, 'rgba(230,168,23,0.50)', '#e6a817', 'maré devida ao Sol (mais fraca)');
+  }
+}
+
+// ---------------- modelo de GALILEU ----------------
+// A bacia oceânica é um recipiente preso à Terra. A velocidade do fundo pelo espaço é a
+// SOMA VETORIAL da translação (perpendicular à direção do Sol) com a rotação (tangencial):
+// somam-se no lado noturno, subtraem-se no lado do Sol. A água chacoalha dentro da bacia.
+function seta(ctx, x0, y0, dx, dy, cor, larg, tracejada){
+  const L = Math.hypot(dx,dy);
+  if(L < 3) return;
+  ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = larg;
+  if(tracejada) ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+dx, y0+dy); ctx.stroke();
+  ctx.setLineDash([]);
+  if(tracejada) return;
+  const a = Math.atan2(dy,dx), sz = 4 + larg*2;
+  ctx.beginPath();
+  ctx.moveTo(x0+dx, y0+dy);
+  ctx.lineTo(x0+dx - sz*Math.cos(a-0.45), y0+dy - sz*Math.sin(a-0.45));
+  ctx.lineTo(x0+dx - sz*Math.cos(a+0.45), y0+dy - sz*Math.sin(a+0.45));
+  ctx.closePath(); ctx.fill();
+}
+
+function draw1Galileu(s){
+  const te = thetaTerra(t);
+  const ABERT = 120;
+  const phi0 = te*D2R, phi1 = (te+ABERT)*D2R;
+  const rimo = R + ESP;
+
+  // trajetória da Terra em torno do Sol (translação) — traço discreto
+  ctx1.setLineDash([8,6]); ctx1.strokeStyle = '#d3c6e4'; ctx1.lineWidth = 2;
+  ctx1.beginPath();
+  ctx1.moveTo(CX+26, CY+238);
+  ctx1.quadraticCurveTo(CX-26, CY, CX+26, CY-238);
+  ctx1.stroke(); ctx1.setLineDash([]);
+  seta(ctx1, CX+18, CY-214, 4, -22, '#6a1b9a', 2.5);
+
+  desenhaTerra(ctx1);
+
+  // bacia oceânica presa à Terra
+  ctx1.strokeStyle = '#8a6d45'; ctx1.lineWidth = 4; ctx1.lineCap='round';
+  [phi0, phi1].forEach(ph=>{
+    ctx1.beginPath();
+    ctx1.moveTo(CX+Math.cos(ph)*R, CY+Math.sin(ph)*R);
+    ctx1.lineTo(CX+Math.cos(ph)*rimo, CY+Math.sin(ph)*rimo);
+    ctx1.stroke();
+  });
+  ctx1.beginPath(); ctx1.arc(CX,CY,R, phi0, phi1); ctx1.stroke();
+  ctx1.lineCap='butt';
+
+  // água inclinada dentro da bacia
+  const incl = -Math.cos(te*D2R);
+  const nivelU = u => incl*(1-2*u);
+  const rSup = u => R + ESP*0.5 + ESP*0.38*nivelU(u);
+  const NP = 80;
+  ctx1.beginPath();
+  ctx1.moveTo(CX+Math.cos(phi0)*R, CY+Math.sin(phi0)*R);
+  for(let i=0;i<=NP;i++){
+    const u=i/NP, ph = phi0 + (phi1-phi0)*u, r = rSup(u);
+    ctx1.lineTo(CX+Math.cos(ph)*r, CY+Math.sin(ph)*r);
+  }
+  ctx1.lineTo(CX+Math.cos(phi1)*R, CY+Math.sin(phi1)*R);
+  ctx1.arc(CX,CY,R, phi1, phi0, true);
+  ctx1.closePath();
+  ctx1.fillStyle='rgba(21,101,192,0.42)'; ctx1.fill();
+  ctx1.strokeStyle='#1565c0'; ctx1.lineWidth=2;
+  ctx1.beginPath();
+  for(let i=0;i<=NP;i++){
+    const u=i/NP, ph = phi0 + (phi1-phi0)*u, r = rSup(u);
+    const x=CX+Math.cos(ph)*r, y=CY+Math.sin(ph)*r;
+    if(i===0) ctx1.moveTo(x,y); else ctx1.lineTo(x,y);
+  }
+  ctx1.stroke();
+
+  // ponto de observação (borda de trás da bacia)
+  const pxs = CX+Math.cos(phi0)*R, pys = CY+Math.sin(phi0)*R;
+  const rw = rSup(0);
+  ctx1.strokeStyle='#c62828'; ctx1.lineWidth=2.5; ctx1.setLineDash([4,3]);
+  ctx1.beginPath(); ctx1.moveTo(pxs,pys);
+  ctx1.lineTo(CX+Math.cos(phi0)*rw, CY+Math.sin(phi0)*rw); ctx1.stroke();
+  ctx1.setLineDash([]);
+  ctx1.beginPath(); ctx1.arc(pxs,pys,6,0,2*Math.PI);
+  ctx1.fillStyle='#c62828'; ctx1.fill();
+  ctx1.strokeStyle='#7a1414'; ctx1.lineWidth=1.5; ctx1.stroke();
+
+  // composição vetorial na bacia: translação + rotação = resultante
+  const phic = (te + ABERT/2)*D2R;
+  const bx = CX+Math.cos(phic)*(rimo+30), by = CY+Math.sin(phic)*(rimo+30);
+  const LT = 50, LR = 28;
+  const tx = 0, ty = -LT;
+  const rx = -Math.sin(phic)*LR, ry = Math.cos(phic)*LR;
+  seta(ctx1, bx, by, tx+rx, ty+ry, '#1e2a36', 3.4);
+  seta(ctx1, bx, by, tx, ty, '#6a1b9a', 2.2);
+  seta(ctx1, bx, by, rx, ry, '#00897b', 2.2);
+
+  desenhaDirecaoSol(ctx1, true);
+
+  // legenda compacta
+  const ly = 500;
+  ctx1.textAlign='left'; ctx1.font='12px "Segoe UI",Arial';
+  const chip = (x, cor, txt) => {
+    ctx1.strokeStyle = cor; ctx1.lineWidth = 3;
+    ctx1.beginPath(); ctx1.moveTo(x, ly-3); ctx1.lineTo(x+18, ly-3); ctx1.stroke();
+    ctx1.fillStyle = '#5c6b7a'; ctx1.fillText(txt, x+26, ly+1);
+  };
+  chip(120, '#6a1b9a', 'translação');
+  chip(280, '#00897b', 'rotação');
+  chip(410, '#1e2a36', 'velocidade da bacia');
+}
+
+function draw1(){
+  ctx1.clearRect(0,0,cv1.width,cv1.height);
+  const s = state();
+  if(s.model === 'galileu') draw1Galileu(s); else draw1Newton(s);
+  ctx1.fillStyle = '#5c6b7a'; ctx1.font='13px "Segoe UI",Arial'; ctx1.textAlign='center';
+  ctx1.fillText('● ponto fixo na superfície sólida — a linha tracejada é a coluna de água acima dele',
+                cv1.width/2, cv1.height-16);
+}
+
+// ================= TAB 2 — nível do mar num ponto =================
+const cv2 = $('cv2'), ctx2 = cv2.getContext('2d');
+function draw2(){
+  const W=cv2.width, H=cv2.height;
+  ctx2.clearRect(0,0,W,H);
+  const s = state();
+  const aMax = Math.max(ampMax(s), 0.05);
+
+  // --- medidor local (esquerda) ---
+  const gx=130, gTop=20, gBot=H-40, gMid=(gTop+gBot)/2;
+  const escala = (gBot-gTop)/2 / aMax * 0.85;
+  ctx2.strokeStyle = '#c9d3dc'; ctx2.lineWidth=1;
+  ctx2.beginPath(); ctx2.moveTo(30,gTop); ctx2.lineTo(30,gBot); ctx2.stroke();
+  for(let m=-0.6;m<=0.6+1e-9;m+=0.1){
+    const y = gMid - m*escala;
+    if(y<gTop-2||y>gBot+2) continue;
+    ctx2.beginPath(); ctx2.moveTo(24,y); ctx2.lineTo(30,y); ctx2.stroke();
+    if(Math.round(m*10)%2===0){
+      ctx2.fillStyle='#5c6b7a'; ctx2.font='11px "Segoe UI",Arial'; ctx2.textAlign='right';
+      ctx2.fillText(fmt(m,1), 20, y+4);
+    }
+  }
+  ctx2.strokeStyle='#9aa7b3'; ctx2.setLineDash([4,4]);
+  ctx2.beginPath(); ctx2.moveTo(30,gMid); ctx2.lineTo(gx+70,gMid); ctx2.stroke(); ctx2.setLineDash([]);
+  ctx2.fillStyle='#8a6d45'; ctx2.fillRect(gx+30, gTop, 8, gBot-gTop);
+
+  const h = nivelNoPonto(t, s);
+  const yAgua = gMid - h*escala;
+  ctx2.fillStyle='rgba(21,101,192,0.45)';
+  ctx2.fillRect(40, yAgua, gx-10, gBot-yAgua);
+  ctx2.strokeStyle='#1565c0'; ctx2.lineWidth=2;
+  ctx2.beginPath(); ctx2.moveTo(40,yAgua); ctx2.lineTo(gx+30,yAgua); ctx2.stroke();
+  ctx2.fillStyle='#1e2a36'; ctx2.font='12px "Segoe UI",Arial'; ctx2.textAlign='center';
+  ctx2.fillText('nível médio', (30+gx+70)/2, gMid-8);
+  ctx2.fillStyle='#1565c0'; ctx2.font='700 13px "Segoe UI",Arial';
+  ctx2.fillText((h>=0?'+':'')+fmt(h,2)+' m', gx-40, yAgua-8);
+
+  // --- gráfico rolante (direita) ---
+  const L=gx+90, Rm=25, T=20, B=44;
+  const pw=W-L-Rm, ph=H-T-B;
+  const janela = +$('janela').value;
+  const t0 = Math.max(0, t - janela*24);
+  const X = tt => L + (t-t0 < 1e-9 ? 0 : (tt-t0)/(janela*24)*pw);
+  const Y = v => T + ph*(1 - (v+aMax)/(2*aMax));
+
+  ctx2.strokeStyle='#e4eaf0'; ctx2.lineWidth=1; ctx2.font='11px "Segoe UI",Arial'; ctx2.fillStyle='#5c6b7a';
+  for(let i=0;i<=4;i++){
+    const v = aMax - 2*aMax*i/4, yy=Y(v);
+    ctx2.beginPath(); ctx2.moveTo(L,yy); ctx2.lineTo(W-Rm,yy); ctx2.stroke();
+    ctx2.textAlign='right'; ctx2.fillText(fmt(v,2), L-6, yy+4);
+  }
+  const passoDias = janela<=2?0.5:(janela<=7?1:5);
+  for(let d=Math.ceil(t0/24/passoDias)*passoDias; d*24<=t+1e-6; d+=passoDias){
+    const xx=X(d*24);
+    if(xx<L-1||xx>W-Rm+1) continue;
+    ctx2.beginPath(); ctx2.moveTo(xx,T); ctx2.lineTo(xx,T+ph); ctx2.stroke();
+    ctx2.textAlign='center'; ctx2.fillText('d'+fmt(d,0), xx, T+ph+16);
+  }
+  ctx2.strokeStyle='#9aa7b3'; ctx2.lineWidth=1.5; ctx2.strokeRect(L,T,pw,ph);
+  ctx2.fillStyle='#1e2a36'; ctx2.font='600 14px "Segoe UI",Arial'; ctx2.textAlign='left';
+  ctx2.fillText('Nível da água (m) — janela de '+janela+' dia(s)', L, 14);
+
+  ctx2.strokeStyle='#1565c0'; ctx2.lineWidth=2;
+  ctx2.beginPath();
+  const N=600; let started=false;
+  for(let i=0;i<=N;i++){
+    const tt = t0 + i/N*(t-t0);
+    const xx=X(tt), yy=Y(nivelNoPonto(tt, s));
+    if(!started){ctx2.moveTo(xx,yy); started=true;} else ctx2.lineTo(xx,yy);
+  }
+  ctx2.stroke();
+  ctx2.fillStyle='#c62828';
+  ctx2.beginPath(); ctx2.arc(X(t), Y(h), 4, 0, 2*Math.PI); ctx2.fill();
+}
+
+// ================= painéis =================
+function fasePrevista(s){
+  if(s.model!=='newton' || !s.moonOn || !s.sunOn) return '—';
+  const d = mod360(thetaLua(t)) % 180;
+  const distAlin = Math.min(d, 180-d);
+  if(distAlin<=15) return 'Sizígia (marés vivas)';
+  if(Math.abs(d-90)<=15) return 'Quadratura (marés mortas)';
+  return 'fase intermediária';
+}
+
+function updatePanels(){
+  const s = state();
+  const h = nivelNoPonto(t, s);
+  $('rH').textContent = (h>=0?'+':'') + fmt(h,2) + ' m';
+
+  let n;
+  if(s.model==='galileu') n = '1';
+  else if(!s.moonOn && !s.sunOn) n = '0';
+  else n = '2';
+  $('rN').textContent = n === '0' ? '0 (nível constante)' : n;
+  $('rFase').textContent = fasePrevista(s);
+  $('rLua').textContent = (s.model==='newton' && s.moonOn) ? nomeFase(thetaLua(t)) : '—';
+
+  const st = $('status');
+  if(s.model==='galileu'){
+    st.className='status hist';
+    const c = Math.cos((thetaTerra(t)+60)*D2R);
+    const agora = c < -0.5 ? 'Agora as duas se SOMAM (lado noturno): a água fica para trás — maré alta.'
+                : (c > 0.5 ? 'Agora as duas se SUBTRAEM (lado do Sol): a água vai para a frente — maré baixa.'
+                : 'Agora as duas são PERPENDICULARES (quadratura): situação intermediária.');
+    st.textContent = '⚠ Modelo de Galileu: a bacia oceânica é um recipiente em movimento, e a velocidade do seu fundo pelo espaço é a soma da translação com a rotação. ' + agora +
+      ' O modelo prevê 1 maré alta por dia — mas a maioria das costas registra 2. (No desenho, a rotação está exagerada: na realidade é ~65× menor que a translação.)';
+  } else if(!s.moonOn && !s.sunOn){
+    st.className='status flat';
+    st.textContent = '— Sem Lua nem Sol: no modelo de Newton não há força de maré, e a água forma uma camada de espessura uniforme. O nível no ponto permanece constante.';
+  } else {
+    st.className='status ok';
+    const fase = fasePrevista(s);
+    st.textContent = '✓ Modelo de Newton: a força diferencial de gravidade produz DOIS acúmulos de água — um voltado ao corpo atrator e outro no lado oposto. O ponto passa pelos dois a cada volta: 2 marés altas por dia.' +
+      (fase!=='—' ? ' Situação atual: ' + fase + '.' : '');
+  }
+
+  const dias = Math.floor(t/24), horas = t - dias*24;
+  $('tClock').textContent = 'Dia ' + dias + ' · ' + Math.floor(horas) + 'h' +
+    String(Math.floor((horas%1)*60)).padStart(2,'0') + 'min';
+
+  if(s.model==='galileu'){
+    $('eqs').innerHTML = '<b>Modelo de Galileu (representação esquemática):</b> &nbsp; ' +
+      'a velocidade do fundo do mar pelo espaço é a soma vetorial da translação com a rotação. ' +
+      'Elas são paralelas no lado noturno (somam) e antiparalelas no lado do Sol (subtraem); ' +
+      'nas quadraturas são perpendiculares.<br>' +
+      'A água, por inércia, fica para trás quando a bacia acelera — h(t) = −A·cos(θ<sub>Terra</sub>), ' +
+      'com <b>maré alta à meia-noite</b> e apenas <b>1 ciclo por dia</b>. ' +
+      'A Lua não entra no argumento: Galileu rejeitava a explicação lunar de Kepler.';
+  } else {
+    $('eqs').innerHTML = '<b>Modelo de Newton (maré de equilíbrio):</b> &nbsp; ' +
+      'h(t) = A<sub>Lua</sub>·cos[2(θ<sub>Terra</sub>−θ<sub>Lua</sub>)] + A<sub>Sol</sub>·cos[2θ<sub>Terra</sub>]<br>' +
+      'O fator 2 nos ângulos é a assinatura dos dois acúmulos opostos: período semidiurno lunar ≈ 12h25min, ' +
+      'solar = 12h00min, e o batimento entre eles dá o ciclo sizígia–quadratura de ≈ 14,8 dias.';
+  }
+}
+
+function drawActive(){
+  if(activeTab==='tab1') draw1(); else draw2();
+}
+function drawAll(){ drawActive(); updatePanels(); }
+
+// ================= controles =================
+document.querySelectorAll('.tabbtn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabbtn').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.tabpanel').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    activeTab = b.dataset.tab;
+    $(activeTab).classList.add('on');
+    drawAll();
+  });
+});
+
+function setModelo(m){
+  model = m;
+  $('btnGalileu').classList.toggle('on', m==='galileu');
+  $('btnNewton').classList.toggle('on', m==='newton');
+  const desliga = (m==='galileu');
+  $('moonOn').disabled = desliga; $('sunOn').disabled = desliga;
+  $('lblLua').classList.toggle('off', desliga);
+  $('lblSol').classList.toggle('off', desliga);
+  $('notaModelo').textContent = desliga
+    ? 'No modelo de Galileu a maré não depende da Lua nem do Sol — vem apenas do movimento da própria Terra. Por isso os controles ao lado ficam sem efeito.'
+    : 'No modelo de Newton, desligue a Lua e o Sol para ver que, sem um corpo externo, não há maré nenhuma.';
+  drawAll();
+}
+$('btnGalileu').addEventListener('click', ()=>setModelo('galileu'));
+$('btnNewton').addEventListener('click', ()=>setModelo('newton'));
+$('moonOn').addEventListener('change', drawAll);
+$('sunOn').addEventListener('change', drawAll);
+$('janela').addEventListener('change', drawAll);
+
+$('btnDia').addEventListener('click', ()=>{ t += 24; drawAll(); });
+$('btnReset').addEventListener('click', ()=>{
+  t = 0; playing=false; lastFrame=null; $('btnPlay').textContent='▶ Iniciar'; drawAll();
+});
+
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame===null) lastFrame = ts;
+  const dtReal = Math.min((ts-lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  t += dtReal * (+$('speed').value);
+  drawAll();
+  requestAnimationFrame(frame);
+}
+$('btnPlay').addEventListener('click', ()=>{
+  playing = !playing;
+  $('btnPlay').textContent = playing ? '⏸ Pausar' : '▶ Continuar';
+  if(playing){ lastFrame=null; requestAnimationFrame(frame); }
+});
+
+setModelo('newton');
+drawAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corrida de 100 Metros</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --cx:#1565c0;   /* posição */
+    --cv:#e65100;   /* velocidade / corredor */
+    --lim:#8a97a4;  /* modelos-limite */
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 26px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .toggles{display:flex;gap:26px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center;justify-content:space-between}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+  .fixinfo{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted);line-height:1.6}
+  .fixinfo b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+  .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .res .lbl{font-size:.85rem;color:var(--muted);margin-bottom:2px}
+  .res .val{font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .res.destaque .val{color:var(--cv)}
+  .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.hist{background:#fff8e1;color:#8d6e00}
+  .status.bad{background:#ffebee;color:var(--warn)}
+  .eq{
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    font-family:"Cambria Math",Georgia,serif;font-size:1.02rem;color:var(--muted);line-height:1.9;
+  }
+  .eq b{color:var(--ink)}
+  sub{font-size:.70em;margin-left:-2px;letter-spacing:0;vertical-align:-.28em;line-height:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Corrida de 100 metros</h1>
+    <p>Um movimento com transição: o corredor acelera como num MRUV, e depois corre com velocidade praticamente constante, como num MRU. Ajuste o tempo de reação e compare o modelo com os dois regimes-limite.</p>
+  </header>
+
+  <div class="panel">
+    <div class="playbar">
+      <button id="btnPlay">▶ Iniciar</button>
+      <button id="btnReset" class="sec">↺ Reiniciar</button>
+      <span class="t" id="tClock">t = 0,000 s</span>
+    </div>
+    <canvas id="cvAnim" width="1000" height="300"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="ctrl">
+        <label>Força propulsora específica f <b id="vf">9,0 m/s²</b></label>
+        <input type="range" id="f" min="3" max="12" step="0.1" value="9">
+      </div>
+      <div class="ctrl">
+        <label>Tempo característico τ <b id="vtau">1,37 s</b></label>
+        <input type="range" id="tau" min="0.5" max="2" step="0.01" value="1.37">
+      </div>
+      <div class="ctrl">
+        <label><span>Tempo de reação t<sub>r</sub></span> <b id="vtr">0,146 s</b></label>
+        <input type="range" id="tr" min="0" max="0.3" step="0.001" value="0.146">
+      </div>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="showAxes"> Sistema de coordenadas</label>
+      <label><input type="checkbox" id="showLim" checked> Modelos-limite (MRUV e MRU)</label>
+      <label><input type="checkbox" id="showForces"> Mostrar vetores de força (DCL)</label>
+      <div class="speedrow">
+        <label for="modelo">Modelo</label>
+        <select id="modelo">
+          <option value="nenhum" selected>nenhum (só as medidas)</option>
+          <option value="mru">MRU</option>
+          <option value="mruv">MRUV</option>
+          <option value="exp">Exponencial (Hill–Keller)</option>
+        </select>
+      </div>
+      <div class="speedrow">
+        <label for="speed">Velocidade da animação</label>
+        <select id="speed">
+          <option value="4">4×</option>
+          <option value="2">2×</option>
+          <option value="1">1×</option>
+          <option value="0.5" selected>½×</option>
+          <option value="0.25">¼×</option>
+        </select>
+      </div>
+    </div>
+    <div class="fixinfo">Referência: velocista de elite — f ≈ 9,0 a 9,8 m/s² e τ ≈ 1,24 a 1,37 s, ajustados aos parciais de 10 m de uma corrida de 100 m em 9,58 s.</div>
+    <div class="fixinfo" id="notaDCL" hidden>DCL de um corredor de <b>75 kg</b> — <b>F</b>: propulsão · <b>R</b>: resistência · <b>P</b>: peso · <b>N</b>: normal. A resistência não é o arraste do ar: é um limite biomecânico — a força que o músculo entrega diminui à medida que a velocidade de contração aumenta.</div>
+  </div>
+
+  <div class="panel">
+    <div class="graphs">
+      <canvas id="cvX" width="490" height="270"></canvas>
+      <canvas id="cvV" width="490" height="270"></canvas>
+    </div>
+    <div class="results">
+      <div class="res destaque"><div class="lbl">Tempo oficial (100 m)</div><div class="val" id="rTof">—</div></div>
+      <div class="res"><div class="lbl">Tempo de corrida</div><div class="val" id="rTco">—</div></div>
+      <div class="res"><div class="lbl">Velocidade máxima v<sub>máx</sub></div><div class="val" id="rVmax">—</div></div>
+      <div class="res"><div class="lbl">Velocidade média</div><div class="val" id="rVm">—</div></div>
+      <div class="res"><div class="lbl">Distância para 95% de v<sub>máx</sub></div><div class="val" id="rD95">—</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="status ok" id="status"></div>
+    <div class="eq" id="eqs"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
+const cvX = $('cvX'),   ctxX = cvX.getContext('2d');
+const cvV = $('cvV'),   ctxV = cvV.getContext('2d');
+
+// ---------- modelo: dv/dt = f − v/τ  ->  v(t) = vMax(1 − e^(−t/τ)) ----------
+let F    = 9.0;             // m/s²  (força propulsora específica)
+let TAU  = 1.37;            // s     (tempo característico)
+let VMAX = F * TAU;         // m/s
+const PISTA = 100;          // m
+const M_COR = 75;           // kg — massa de referência do corredor (para o DCL)
+const FALSA = 0.100;        // s — abaixo disso, queima da largada (regra da World Athletics)
+const VREC  = 12.4;         // m/s — ordem de grandeza do recorde humano
+
+const vRun = tt => tt <= 0 ? 0 : VMAX*(1 - Math.exp(-tt/TAU));
+const xRun = tt => tt <= 0 ? 0 : VMAX*(tt - TAU*(1 - Math.exp(-tt/TAU)));
+
+// tempo de corrida para percorrer d metros (bisseção)
+function tDe(d){
+  let lo = 0, hi = 600;
+  for(let i=0;i<100;i++){
+    const mid = (lo+hi)/2;
+    if(xRun(mid) < d) lo = mid; else hi = mid;
+  }
+  return (lo+hi)/2;
+}
+let T100 = 0, T95 = 0, D95 = 0;
+// instante oficial (relógio) em que o corredor passa pela marca de x metros
+function tempoEm(xm){
+  if(xm <= 0) return tr;
+  if(xm > PISTA + 1e-9) return null;
+  return tr + tDe(xm);
+}
+
+// ---------- estado ----------
+let tr = 0.146, tEnd = 1, traj = null;
+let simTime = 0, playing = false, lastFrame = null;
+
+function recompute(){
+  F   = +$('f').value;
+  TAU = +$('tau').value;
+  VMAX = F * TAU;
+  T100 = tDe(PISTA);
+  T95  = -TAU*Math.log(0.05);     // v = 95% de v_máx
+  D95  = xRun(T95);
+  tr = +$('tr').value;
+  tEnd = tr + T100;
+  const n = 400, t=[], x=[], v=[];
+  for(let i=0;i<=n;i++){
+    const tt = tEnd*i/n;
+    t.push(tt); x.push(xRun(tt - tr)); v.push(vRun(tt - tr));
+  }
+  traj = {t,x,v};
+  simTime = 0; playing = false; lastFrame = null;
+  $('btnPlay').textContent = '▶ Iniciar';
+  updatePanels();
+  drawAll();
+}
+
+
+// ---------- medidas: instantes de passagem pelas marcas da pista ----------
+// Em um experimento real mede-se o TEMPO em posições conhecidas (sensores na pista).
+function medidas(){
+  const pts = [];
+  const marcas = [];
+  for(let m = 0; m <= PISTA; m += 10) marcas.push(m);
+  marcas.forEach(m => {
+    const tt = tempoEm(m);
+    if(tt !== null && tt <= tEnd + 1e-9) pts.push({t: tt, x: m});
+  });
+  pts.sort((a,b)=>a.t-b.t);
+  return pts;
+}
+// velocidades médias entre marcas consecutivas, no instante médio do intervalo
+function medidasV(pts){
+  const v = [];
+  for(let i=1;i<pts.length;i++){
+    const dt = pts[i].t - pts[i-1].t;
+    if(dt > 1e-9) v.push({t:(pts[i].t+pts[i-1].t)/2, x:(pts[i].x-pts[i-1].x)/dt});
+  }
+  return v;
+}
+
+// ---------- mínimos quadrados: polinômio de grau escolhido ----------
+function ajustePolinomial(pts, grau){
+  const n = grau+1;
+  const A = [], b = [];
+  for(let i=0;i<n;i++){
+    A.push(new Array(n).fill(0)); b.push(0);
+    for(const p of pts){
+      for(let j=0;j<n;j++) A[i][j] += Math.pow(p.t, i+j);
+      b[i] += Math.pow(p.t, i)*p.x;
+    }
+  }
+  // eliminação de Gauss com pivotamento
+  for(let i=0;i<n;i++){
+    let piv=i;
+    for(let k=i+1;k<n;k++) if(Math.abs(A[k][i])>Math.abs(A[piv][i])) piv=k;
+    if(Math.abs(A[piv][i]) < 1e-12) return null;
+    [A[i],A[piv]]=[A[piv],A[i]]; [b[i],b[piv]]=[b[piv],b[i]];
+    for(let k=i+1;k<n;k++){
+      const f=A[k][i]/A[i][i];
+      for(let j=i;j<n;j++) A[k][j]-=f*A[i][j];
+      b[k]-=f*b[i];
+    }
+  }
+  const c = new Array(n).fill(0);
+  for(let i=n-1;i>=0;i--){
+    let s=b[i];
+    for(let j=i+1;j<n;j++) s-=A[i][j]*c[j];
+    c[i]=s/A[i][i];
+  }
+  return c;   // [c0, c1, c2...]  ->  c0 + c1 t + c2 t^2
+}
+const avaliaPol = (c,t) => c.reduce((s,ci,i)=> s + ci*Math.pow(t,i), 0);
+function desvioRms(pts, f){
+  if(!pts.length) return 0;
+  let s = 0;
+  pts.forEach(p => { const d = p.x - f(p.t); s += d*d; });
+  return Math.sqrt(s/pts.length);
+}
+
+// ---------- corredor ----------
+function drawRunner(xp, gy, phase, moving, agachado){
+  ctxA.strokeStyle = '#e65100'; ctxA.fillStyle = '#e65100';
+  ctxA.lineWidth = 4; ctxA.lineCap = 'round'; ctxA.lineJoin = 'round';
+  if(agachado){
+    // posição de largada: tronco inclinado, apoio nos blocos
+    const hipY = gy - 20, shY = gy - 30, headY = gy - 35;
+    ctxA.beginPath(); ctxA.arc(xp + 12, headY, 5.5, 0, 2*Math.PI); ctxA.fill();
+    ctxA.beginPath(); ctxA.moveTo(xp + 9, shY); ctxA.lineTo(xp - 6, hipY); ctxA.stroke();
+    ctxA.beginPath(); ctxA.moveTo(xp - 6, hipY); ctxA.lineTo(xp - 2, gy - 8); ctxA.lineTo(xp + 8, gy); ctxA.stroke();
+    ctxA.beginPath(); ctxA.moveTo(xp - 6, hipY); ctxA.lineTo(xp - 12, gy - 6); ctxA.lineTo(xp - 16, gy); ctxA.stroke();
+    ctxA.beginPath(); ctxA.moveTo(xp + 9, shY); ctxA.lineTo(xp + 12, gy - 12); ctxA.lineTo(xp + 14, gy); ctxA.stroke();
+    return;
+  }
+  const hipY = gy - 26, shY = gy - 40, headY = gy - 48;
+  const lean = moving ? 4 : 0;
+  ctxA.beginPath(); ctxA.arc(xp + lean*1.4, headY, 5.5, 0, 2*Math.PI); ctxA.fill();
+  ctxA.beginPath(); ctxA.moveTo(xp + lean, shY); ctxA.lineTo(xp, hipY); ctxA.stroke();
+  if(moving){
+    const s1 = Math.sin(phase), s2 = Math.sin(phase + Math.PI);
+    [[s1],[s2]].forEach(([sw])=>{
+      const kx = xp + sw*9, ky = hipY + 13;
+      const fx = kx + (sw>0? sw*8 : sw*3), fy = ky + 13 - Math.max(0,-sw)*4;
+      ctxA.beginPath(); ctxA.moveTo(xp, hipY); ctxA.lineTo(kx, ky); ctxA.lineTo(fx, Math.min(fy, gy)); ctxA.stroke();
+    });
+    [[s2],[s1]].forEach(([sw])=>{
+      const ex = xp + lean + sw*8, ey = shY + 9;
+      const hx = ex + sw*6, hy = ey + 6 - Math.max(0,sw)*8;
+      ctxA.beginPath(); ctxA.moveTo(xp + lean, shY); ctxA.lineTo(ex, ey); ctxA.lineTo(hx, hy); ctxA.stroke();
+    });
+  } else {
+    ctxA.beginPath(); ctxA.moveTo(xp, hipY); ctxA.lineTo(xp - 4, gy); ctxA.stroke();
+    ctxA.beginPath(); ctxA.moveTo(xp, hipY); ctxA.lineTo(xp + 4, gy); ctxA.stroke();
+    ctxA.beginPath(); ctxA.moveTo(xp, shY); ctxA.lineTo(xp - 3, hipY - 2); ctxA.stroke();
+    ctxA.beginPath(); ctxA.moveTo(xp, shY); ctxA.lineTo(xp + 3, hipY - 2); ctxA.stroke();
+  }
+}
+
+// ---------- cena ----------
+function drawAnim(){
+  const W = cvA.width, H = cvA.height;
+  ctxA.clearRect(0,0,W,H);
+  const gy = H - 70, pad = 60;
+  const px = x => pad + (x/PISTA)*(W - 2*pad);
+
+  // chão com hachuras
+  ctxA.strokeStyle = '#b8c2cc'; ctxA.lineWidth = 2;
+  ctxA.beginPath(); ctxA.moveTo(30, gy); ctxA.lineTo(W-30, gy); ctxA.stroke();
+  ctxA.lineWidth = 1;
+  for(let hx = 40; hx < W-30; hx += 26){
+    ctxA.beginPath(); ctxA.moveTo(hx, gy); ctxA.lineTo(hx-12, gy+12); ctxA.stroke();
+  }
+
+  // largada e chegada
+  ctxA.strokeStyle = '#9aa7b3'; ctxA.lineWidth = 2;
+  ctxA.beginPath(); ctxA.moveTo(px(0), gy); ctxA.lineTo(px(0), gy - 60); ctxA.stroke();
+  const fx = px(PISTA);
+  ctxA.beginPath(); ctxA.moveTo(fx, gy); ctxA.lineTo(fx, gy - 74); ctxA.stroke();
+  const q = 6;
+  for(let i=0;i<4;i++) for(let j=0;j<2;j++){
+    ctxA.fillStyle = (i+j)%2 ? '#1e2a36' : '#ffffff';
+    ctxA.fillRect(fx + i*q, gy - 74 + j*q, q, q);
+  }
+  ctxA.strokeStyle = '#1e2a36'; ctxA.lineWidth = 1;
+  ctxA.strokeRect(fx, gy - 74, 4*q, 2*q);
+
+  // marca dos 95% de vMax (fim prático da transição)
+  if(D95 < PISTA){
+    ctxA.setLineDash([4,4]); ctxA.strokeStyle = '#c9a227'; ctxA.lineWidth = 1.5;
+    ctxA.beginPath(); ctxA.moveTo(px(D95), gy); ctxA.lineTo(px(D95), gy - 52); ctxA.stroke();
+    ctxA.setLineDash([]);
+    ctxA.fillStyle = '#8d6e00'; ctxA.font = '12px "Segoe UI", Arial'; ctxA.textAlign = 'center';
+    ctxA.fillText('95% de v_máx', px(D95), gy - 58);
+  }
+
+  // sistema de coordenadas
+  if($('showAxes').checked){
+    ctxA.strokeStyle = '#1e2a36'; ctxA.fillStyle = '#1e2a36'; ctxA.lineWidth = 2;
+    const xEnd = px(PISTA) + 34;
+    ctxA.beginPath(); ctxA.moveTo(px(0), gy); ctxA.lineTo(xEnd, gy); ctxA.stroke();
+    ctxA.beginPath();
+    ctxA.moveTo(xEnd, gy); ctxA.lineTo(xEnd-10, gy-5); ctxA.lineTo(xEnd-10, gy+5);
+    ctxA.closePath(); ctxA.fill();
+    ctxA.font = '600 16px "Segoe UI", Arial'; ctxA.textAlign = 'center';
+    ctxA.fillText('x', xEnd - 4, gy - 12);
+    ctxA.lineWidth = 1.5; ctxA.font = '13px "Segoe UI", Arial'; ctxA.fillStyle = '#5c6b7a';
+    for(let xv = 0; xv <= PISTA; xv += 10){
+      ctxA.beginPath(); ctxA.moveTo(px(xv), gy); ctxA.lineTo(px(xv), gy+7); ctxA.stroke();
+      ctxA.fillText(xv === PISTA ? '100 m' : String(xv), px(xv), gy + 26);
+    }
+  }
+
+  // rastro estroboscópico (intervalos de tempo iguais, a partir da largada)
+  const dtS = T100/20;
+  ctxA.fillStyle = 'rgba(230,81,0,0.55)';
+  for(let tt = 0; tr + tt <= simTime + 1e-9 && tt <= T100; tt += dtS){
+    ctxA.beginPath(); ctxA.arc(px(xRun(tt)), gy - 6, 3, 0, 2*Math.PI); ctxA.fill();
+  }
+
+  // corredor
+  const tt = Math.min(simTime, tEnd) - tr;
+  const xv = Math.max(0, Math.min(PISTA, xRun(tt)));
+  const agachado = tt <= 0;
+  const moving = tt > 0 && simTime < tEnd;
+  const phase = xRun(Math.max(tt,0))/1.6 * 2*Math.PI;
+  drawRunner(px(xv), gy, phase, moving, agachado);
+
+  // ---- DCL: quadro que acompanha o corredor, com as quatro forças ----
+  if($('showForces').checked && !agachado){
+    const vv = vRun(tt);
+    const Fprop = M_COR * F;             // propulsão (horizontal, para a frente)
+    const Fres  = M_COR * vv / TAU;      // resistência (horizontal, para trás)
+    const Ppeso = M_COR * 9.8;           // peso (vertical, para baixo)
+    const maxF  = Math.max(Fprop, Ppeso);
+    const esc   = 52 / maxF;             // escala única para todas as forças
+
+    // posição do quadro: acima do corredor, acompanhando-o
+    const cxq = Math.max(95, Math.min(px(xv), W - 95));
+    const cyq = gy - 128;
+
+    // partícula (o corpo isolado)
+    ctxA.beginPath(); ctxA.arc(cxq, cyq, 5.5, 0, 2*Math.PI);
+    ctxA.fillStyle = '#e65100'; ctxA.fill();
+    ctxA.strokeStyle = '#bf360c'; ctxA.lineWidth = 1.5; ctxA.stroke();
+
+    const seta = (dx, dy, cor, rot, val, lx, ly, alin) => {
+      if(Math.hypot(dx,dy) < 6) return;
+      ctxA.strokeStyle = cor; ctxA.fillStyle = cor; ctxA.lineWidth = 2.5;
+      ctxA.beginPath(); ctxA.moveTo(cxq, cyq); ctxA.lineTo(cxq+dx, cyq+dy); ctxA.stroke();
+      const a = Math.atan2(dy,dx), sz = 8;
+      ctxA.beginPath();
+      ctxA.moveTo(cxq+dx, cyq+dy);
+      ctxA.lineTo(cxq+dx - sz*Math.cos(a-0.45), cyq+dy - sz*Math.sin(a-0.45));
+      ctxA.lineTo(cxq+dx - sz*Math.cos(a+0.45), cyq+dy - sz*Math.sin(a+0.45));
+      ctxA.closePath(); ctxA.fill();
+      ctxA.font = '600 11px "Segoe UI", Arial'; ctxA.textAlign = alin;
+      ctxA.fillText(rot + ' = ' + fmt(val,0) + ' N', cxq+dx+lx, cyq+dy+ly);
+    };
+    // horizontais
+    seta( Fprop*esc, 0, '#2e7d32', 'F', Fprop,  8, -6, 'left');
+    seta(-Fres*esc,  0, '#c62828', 'R', Fres,  -8, -6, 'right');
+    // verticais (equilibram-se)
+    seta(0, -Ppeso*esc, '#1565c0', 'N', Ppeso,  6, -4, 'left');
+    seta(0,  Ppeso*esc, '#6d4c41', 'P', Ppeso,  6, 14, 'left');
+
+    // linha ligando o quadro ao corredor
+    ctxA.setLineDash([3,4]); ctxA.strokeStyle = '#c9d3dc'; ctxA.lineWidth = 1;
+    ctxA.beginPath(); ctxA.moveTo(cxq, cyq + Ppeso*esc + 16); ctxA.lineTo(px(xv), gy - 54); ctxA.stroke();
+    ctxA.setLineDash([]);
+  }
+
+  ctxA.fillStyle = '#5c6b7a'; ctxA.font = '13px "Segoe UI", Arial'; ctxA.textAlign = 'left';
+  if(agachado && simTime > 0){
+    ctxA.fillText('tiro dado — reagindo…', px(0) + 26, gy - 62);
+  }
+
+  $('tClock').textContent = 't = ' + fmt(Math.min(simTime,tEnd),3) + ' s';
+}
+
+// ---------- gráficos: pontos (medidas) + curva do modelo ----------
+function drawGraph(cv, ctx, title, pts, cor, modelo, limites){
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  const L = 60, Rm = 15, T = 34, B = 44;
+  const pw = W-L-Rm, ph = H-T-B;
+
+  let maxV = 0, minV = 0;
+  pts.forEach(p => { if(p.x>maxV) maxV=p.x; if(p.x<minV) minV=p.x; });
+  if(modelo) for(let i=0;i<=40;i++){
+    const v = modelo(tEnd*i/40);
+    if(isFinite(v)){ if(v>maxV) maxV=v; if(v<minV) minV=v; }
+  }
+  const span = maxV - minV;
+  if(span === 0){ maxV = maxV + 1; }
+  else { maxV += span*0.08; if(minV < 0) minV -= span*0.08; }
+
+  const X = t => L + (t/tEnd)*pw;
+  const Y = v => T + ph*(maxV - v)/(maxV - minV);
+
+  ctx.strokeStyle = '#e4eaf0'; ctx.lineWidth = 1;
+  ctx.font = '12px "Segoe UI", Arial'; ctx.fillStyle = '#5c6b7a';
+  for(let i=0;i<=4;i++){
+    const vv = minV + (maxV-minV)*i/4, yy = Y(vv);
+    ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W-Rm, yy); ctx.stroke();
+    ctx.textAlign='right'; ctx.fillText(fmt(vv, (maxV-minV)<5?2:1), L-6, yy+4);
+  }
+  for(let i=0;i<=5;i++){
+    const tt = tEnd*i/5, xx = X(tt);
+    ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, T+ph); ctx.stroke();
+    ctx.textAlign='center'; ctx.fillText(fmt(tt, tEnd<2?2:1), xx, T+ph+18);
+  }
+  if(minV < 0){
+    ctx.strokeStyle = '#9aa7b3'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(W-Rm, Y(0)); ctx.stroke();
+  }
+  ctx.strokeStyle = '#9aa7b3'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(L, T, pw, ph);
+
+  ctx.fillStyle = '#1e2a36'; ctx.font = '600 15px "Segoe UI", Arial'; ctx.textAlign='left';
+  ctx.fillText(title, L, 20);
+  ctx.font = '12px "Segoe UI", Arial'; ctx.fillStyle = '#5c6b7a';
+  ctx.textAlign='center'; ctx.fillText('Tempo, t (s)', L+pw/2, H-8);
+
+  // modelos-limite (MRUV no início, MRU no fim) — tracejados
+  if(limites && $('showLim').checked){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L,T,pw,ph); ctx.clip();
+    limites.forEach(lim => {
+      ctx.setLineDash([7,5]); ctx.strokeStyle = '#8a97a4'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      let iniciado = false;
+      for(let i=0;i<=200;i++){
+        const tt = tEnd*i/200;
+        if(tt < tr) continue;
+        const v = lim.f(tt - tr);
+        const xx = X(tt), yy = Y(v);
+        if(!iniciado){ ctx.moveTo(xx,yy); iniciado = true; } else ctx.lineTo(xx,yy);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      const tl = tr + lim.tRot;
+      ctx.fillStyle = '#6b7885'; ctx.font = '600 12px "Segoe UI", Arial';
+      const alin = lim.dir || 'left';
+      ctx.textAlign = alin;
+      const larg = ctx.measureText(lim.rot).width;
+      let lx = X(tl) + (lim.dx||0), ly = Y(lim.f(lim.tRot)) + (lim.dy||0);
+      // mantém o rótulo inteiro dentro da área do gráfico
+      const esq = alin === 'right' ? lx - larg : lx;
+      if(esq < L + 4)            lx += (L + 4) - esq;
+      if(esq + larg > W - Rm - 4) lx -= (esq + larg) - (W - Rm - 4);
+      ly = Math.max(T + 14, Math.min(ly, T + ph - 6));
+      ctx.fillText(lim.rot, lx, ly);
+    });
+    ctx.restore();
+  }
+
+  // curva do modelo ajustado (traçada por cima dos pontos)
+  if(modelo){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L,T,pw,ph); ctx.clip();
+    ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for(let i=0;i<=200;i++){
+      const tt = tEnd*i/200, v = modelo(tt);
+      if(!isFinite(v)) continue;
+      const xx = X(tt), yy = Y(v);
+      if(i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // pontos medidos
+  ctx.fillStyle = cor; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+  pts.forEach(p=>{
+    ctx.beginPath(); ctx.arc(X(p.t), Y(p.x), 4.5, 0, 2*Math.PI);
+    ctx.fill(); ctx.stroke();
+  });
+}
+
+// ajuste do modelo exponencial x(u) = V·[u − τ(1 − e^(−u/τ))], com u = t − t_r
+function ajusteExp(pts){
+  const g = (u,ta) => u <= 0 ? 0 : u - ta*(1 - Math.exp(-u/ta));
+  let melhor = null;
+  for(let ta = 0.30; ta <= 3.0; ta += 0.005){
+    let sgg = 0, sgx = 0;
+    pts.forEach(p => { const u = p.t - tr, gv = g(u,ta); sgg += gv*gv; sgx += gv*p.x; });
+    if(sgg < 1e-12) continue;
+    const V = sgx/sgg;
+    let sse = 0;
+    pts.forEach(p => { const d = p.x - V*g(p.t - tr, ta); sse += d*d; });
+    if(!melhor || sse < melhor.sse) melhor = {ta, V, sse};
+  }
+  return melhor;
+}
+
+function modeloEscolhido(){
+  const m = $('modelo').value;
+  if(m === 'nenhum') return null;
+  const pts = medidas();
+  if(pts.length < 3) return null;
+  if(m === 'exp'){
+    const r = ajusteExp(pts);
+    if(!r) return null;
+    const g = u => u <= 0 ? 0 : u - r.ta*(1 - Math.exp(-u/r.ta));
+    const fx = t => r.V*g(t - tr);
+    const fv = t => (t <= tr ? 0 : r.V*(1 - Math.exp(-(t-tr)/r.ta)));
+    return {m, fx, fv, pts, V:r.V, ta:r.ta, rms: desvioRms(pts, fx)};
+  }
+  const grau = (m === 'mru') ? 1 : 2;
+  const c = ajustePolinomial(pts, grau);
+  if(!c) return null;
+  const fx = t => avaliaPol(c, t);
+  const cvv = grau === 1 ? [c[1]] : [c[1], 2*c[2]];
+  const fv = t => avaliaPol(cvv, t);
+  return {m, c, fx, fv, pts, rms: desvioRms(pts, fx)};
+}
+
+function drawGraphs(){
+  const todas = medidas();
+  const pts = todas.filter(p => p.t <= simTime + 1e-9);
+  const ptsV = medidasV(todas).filter(p => p.t <= simTime + 1e-9);
+  const M = modeloEscolhido();
+  drawGraph(cvX, ctxX, 'Posição, x (m)', pts, '#1565c0', M ? M.fx : null, [
+    {f: u => 0.5*F*u*u,      rot:'MRUV:  x = ½f·t²',        tRot: 0.30*T100, dx: -8, dy: 4, dir:'right'},
+    {f: u => VMAX*(u - TAU), rot:'MRU:  x = v_máx·(t − τ)', tRot: 0.72*T100, dx: -10, dy: 26, dir:'right'}
+  ]);
+  drawGraph(cvV, ctxV, 'Velocidade, v (m/s)', ptsV, '#e65100', M ? M.fv : null, [
+    {f: u => F*u,  rot:'MRUV:  v = f·t',  tRot: 0.11*T100, dx: 6, dy: 14},
+    {f: u => VMAX, rot:'MRU:  v = v_máx', tRot: 0.50*T100, dx: 6, dy: 18}
+  ]);
+}
+
+function drawAll(){
+  $('notaDCL').hidden = !$('showForces').checked;
+  drawAnim();
+  drawGraphs();
+}
+
+// ---------- painéis ----------
+function updatePanels(){
+  $('vf').textContent = fmt(F,1) + ' m/s²';
+  $('vtau').textContent = fmt(TAU,2) + ' s';
+  $('vtr').textContent = fmt(tr,3) + ' s';
+  const tOf = tr + T100;
+  $('rTof').textContent = fmt(tOf,2) + ' s';
+  $('rTco').textContent = fmt(T100,2) + ' s';
+  $('rVmax').textContent = fmt(VMAX,2) + ' m/s';
+  $('rVm').textContent = fmt(PISTA/tOf,2) + ' m/s';
+  $('rD95').textContent = fmt(D95,1) + ' m';
+
+  const st = $('status');
+  if(tr < FALSA){
+    st.className = 'status bad';
+    st.textContent = '⚠ Queima da largada: tempos de reação abaixo de 0,100 s são considerados impossíveis ' +
+      'de obter por reação ao tiro — pela regra da World Athletics, o atleta é desclassificado.';
+  } else if(VMAX > VREC){
+    st.className = 'status hist';
+    st.textContent = '⚠ v_máx = ' + fmt(VMAX,1) + ' m/s está acima da maior velocidade já registrada por um ser humano ' +
+      '(≈ 12,4 m/s). O modelo continua consistente, mas o corredor deixou de ser realista.';
+  } else if(D95 >= PISTA){
+    st.className = 'status hist';
+    st.textContent = '⚠ Com estes valores o corredor ainda não atingiu 95% de v_máx ao cruzar a chegada: ' +
+      'a prova inteira acontece na fase de transição, sem trecho aproximadamente uniforme.';
+  } else {
+    st.className = 'status ok';
+    st.textContent = '✓ Transição de regimes: nos primeiros instantes v cresce quase linearmente (MRUV com a = f); ' +
+      'depois dos ' + fmt(D95,0) + ' m a velocidade já passa de 95% de v_máx e o movimento é praticamente um MRU.';
+  }
+
+  const M = modeloEscolhido();
+  let txtM = '';
+  if(M){
+    if(M.m === 'exp'){
+      txtM = '<br><b>Modelo exponencial ajustado às ' + M.pts.length + ' medidas:</b> &nbsp; ' +
+        'v_máx = <b>' + fmt(M.V,2) + ' m/s</b>, &nbsp; τ = <b>' + fmt(M.ta,2) + ' s</b>' +
+        ' &nbsp;&nbsp; desvio rms = <b>' + fmt(M.rms,3) + ' m</b>';
+    } else {
+      const c = M.c;
+      const eq = M.m === 'mru'
+        ? 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t'
+        : 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t + ' + fmt(c[2],3) + '·t²';
+      txtM = '<br><b>Modelo ' + (M.m==='mru'?'MRU':'MRUV') + ' ajustado às ' + M.pts.length +
+        ' medidas:</b> &nbsp;' + eq + ' &nbsp;&nbsp; desvio rms = <b>' + fmt(M.rms,3) + ' m</b>';
+    }
+  }
+  $('eqs').innerHTML =
+    '<b>Modelo (Hill–Keller):</b> &nbsp; dv/dt = f − v/τ &nbsp;→&nbsp; ' +
+    'v(t) = v_máx·(1 − e^(−t/τ)) &nbsp;&nbsp; x(t) = v_máx·[t − τ·(1 − e^(−t/τ))] &nbsp; ' +
+    '<i>(t contado a partir da largada)</i><br>' +
+    '<b>No início</b> (t ≪ τ): &nbsp; v ≈ f·t &nbsp;e&nbsp; x ≈ ½·f·t² &nbsp;→&nbsp; <b>MRUV</b> com a = f = ' + fmt(F,1) + ' m/s²<br>' +
+    '<b>No fim</b> (t ≫ τ): &nbsp; v → v_máx = f·τ = ' + fmt(VMAX,1) + ' m/s &nbsp;e&nbsp; x ≈ v_máx·(t − τ) &nbsp;→&nbsp; <b>MRU</b><br>' +
+    '<b>Tempo oficial:</b> &nbsp; t<sub>oficial</sub> = t<sub>r</sub> + t<sub>corrida</sub> = ' +
+    fmt(tr,3) + ' + ' + fmt(T100,2) + ' = <b>' + fmt(tOf,2) + ' s</b>' + txtM;
+}
+
+// ---------- animação ----------
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame === null) lastFrame = ts;
+  const dtReal = Math.min((ts - lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  simTime += dtReal * (+$('speed').value);
+  if(simTime >= tEnd){
+    simTime = tEnd; playing = false;
+    $('btnPlay').textContent = '▶ Iniciar';
+  }
+  drawAll();
+  if(playing) requestAnimationFrame(frame);
+}
+
+$('btnPlay').addEventListener('click', ()=>{
+  if(playing){
+    playing = false; $('btnPlay').textContent = '▶ Continuar';
+  } else {
+    if(simTime >= tEnd) simTime = 0;
+    playing = true; lastFrame = null;
+    $('btnPlay').textContent = '⏸ Pausar';
+    requestAnimationFrame(frame);
+  }
+});
+$('btnReset').addEventListener('click', recompute);
+['f','tau','tr'].forEach(id => $(id).addEventListener('input', recompute));
+['showAxes','showLim','showForces','modelo'].forEach(id => $(id).addEventListener('change', drawAll));
+
+recompute();
+</script>
+</body>
+</html>

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queda dos Corpos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --c1:#e65100;   /* corpo 1 */
+    --c2:#1565c0;   /* corpo 2 */
+    --peso:#c62828; /* peso P */
+    --ar:#00897b;   /* força de arraste F_ar */
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 26px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .toggles{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+  .simgrid{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start;margin-bottom:16px}
+  .simgrid .panel{margin-bottom:0}
+  .side .controls{grid-template-columns:1fr;gap:12px}
+  .side .toggles{flex-direction:column;align-items:flex-start;gap:10px;border-top:none;margin-top:0;padding-top:0;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .speedrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:.95rem;color:var(--muted)}
+  .speedrow select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .duo{display:flex;gap:30px;flex-wrap:wrap}
+  @media (max-width:920px){.simgrid{grid-template-columns:1fr}}
+  .graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .res .lbl{font-size:.85rem;color:var(--muted);margin-bottom:2px}
+  .res .val{font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .res.b1 .val{color:var(--c1)} .res.b2 .val{color:var(--c2)}
+  .res .sub{font-size:.88rem;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+  .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.hist{background:#fff8e1;color:#8d6e00}
+  .eq{
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    font-family:"Cambria Math",Georgia,serif;font-size:1.02rem;color:var(--muted);line-height:1.9;
+  }
+  .eq b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Queda dos corpos</h1>
+    <p>Dois corpos abandonados da mesma altura. Ligue e desligue o arraste do ar (F<sub>ar</sub> = b·v) e compare: quem chega primeiro ao chão?</p>
+  </header>
+
+  <div class="simgrid">
+  <div class="panel">
+    <div class="playbar">
+      <button id="btnPlay">▶ Iniciar</button>
+      <button id="btnReset" class="sec">↺ Reiniciar</button>
+      <span class="t" id="tClock">t = 0,00 s</span>
+    </div>
+    <canvas id="cvAnim" width="720" height="430"></canvas>
+  </div>
+
+  <div class="panel side">
+    <div class="toggles">
+      <label><input type="checkbox" id="drag" checked> Arraste do ar ligado</label>
+      <label><input type="checkbox" id="showForces"> Mostrar vetores de força (DCL)</label>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label>Altura inicial y₀ <b id="vy0">100,0 m</b></label>
+        <input type="range" id="y0" min="0" max="100" step="0.1" value="88.4">
+      </div>
+      <div class="ctrl">
+        <label>Massa do corpo 1 — m₁ <b id="vm1">1,0 kg</b></label>
+        <input type="range" id="m1" min="0" max="100" step="0.2" value="75">
+      </div>
+      <div class="ctrl">
+        <label>Arraste do corpo 1 — b₁ <b id="vb1">0,50 kg/s</b></label>
+        <input type="range" id="b1" min="0" max="2" step="0.005" value="0.5">
+      </div>
+      <div class="ctrl">
+        <label>Massa do corpo 2 — m₂ <b id="vm2">3,0 kg</b></label>
+        <input type="range" id="m2" min="0" max="100" step="0.2" value="86.9">
+      </div>
+      <div class="ctrl">
+        <label>Arraste do corpo 2 — b₂ <b id="vb2">0,50 kg/s</b></label>
+        <input type="range" id="b2" min="0" max="2" step="0.005" value="0.5">
+      </div>
+    </div>
+    <div class="speedrow">
+      <label for="speed">Velocidade da animação</label>
+      <select id="speed">
+        <option value="1">1×</option>
+        <option value="0.5">½×</option>
+        <option value="0.25">¼×</option>
+        <option value="0.1">⅒×</option>
+      </select>
+    </div>
+  </div>
+  </div>
+
+  <div class="panel">
+    <div class="graphs">
+      <canvas id="cvY" width="490" height="330"></canvas>
+      <canvas id="cvV" width="490" height="330"></canvas>
+    </div>
+    <div class="results" style="margin-top:14px">
+      <div class="res b1">
+        <div class="lbl">Corpo 1</div>
+        <div class="duo">
+          <div><div class="val" id="rT1">—</div><div class="sub">tempo de queda</div></div>
+          <div><div class="val" id="rVT1">—</div><div class="sub">velocidade terminal</div></div>
+        </div>
+      </div>
+      <div class="res b2">
+        <div class="lbl">Corpo 2</div>
+        <div class="duo">
+          <div><div class="val" id="rT2">—</div><div class="sub">tempo de queda</div></div>
+          <div><div class="val" id="rVT2">—</div><div class="sub">velocidade terminal</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="status ok" id="status"></div>
+    <div class="eq" id="eqs"></div>
+  </div>
+</div>
+
+<script>
+const g = 9.8;
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
+const cvY = $('cvY'),   ctxY = cvY.getContext('2d');
+const cvV = $('cvV'),   ctxV = cvV.getContext('2d');
+
+// ---------- sliders logarítmicos ----------
+function mkLog(min, max){
+  return {
+    to: p => min * Math.pow(max/min, p/100),                    // posição → valor
+    from: v => 100 * Math.log(v/min)/Math.log(max/min)          // valor → posição
+  };
+}
+const LY = mkLog(0.5, 200);    // altura: 0,5 m a 200 m
+const LM = mkLog(0.001, 10);   // massa: 1 g a 10 kg
+
+const fmtMass = m => m < 1 ? fmt(m*1000, m<0.01?1:0) + ' g' : fmt(m,1) + ' kg';
+const fmtB = b => fmt(b, b<0.1?3:2) + ' kg/s';
+
+$('y0').value = LY.from(100);
+$('m1').value = LM.from(1);
+$('m2').value = LM.from(3);
+
+function state(){
+  return {
+    y0: LY.to(+$('y0').value),
+    b1: +$('b1').value, b2: +$('b2').value,
+    m1: LM.to(+$('m1').value), m2: LM.to(+$('m2').value),
+    drag: $('drag').checked
+  };
+}
+
+// ---------- integração numérica ----------
+// Termo de arraste tratado implicitamente (estável para qualquer b/m).
+// v > 0 = para baixo. Retorna {t:[], y:[], v:[], tFall, vImp}
+function simulate(m, bEff, y0){
+  const tFree = Math.sqrt(2*y0/g);
+  const dt = Math.max(tFree/8000, 1e-5);
+  const t=[0], y=[y0], v=[0];
+  let ti=0, yi=y0, vi=0;
+  const maxSteps = 400000;
+  let steps=0;
+  while(yi > 0 && steps < maxSteps){
+    vi = (vi + g*dt) / (1 + (bEff/m)*dt); // arraste implícito
+    yi -= vi * dt;
+    ti += dt;
+    steps++;
+    if(steps % 4 === 0 || yi <= 0){
+      t.push(ti); y.push(Math.max(yi,0)); v.push(vi);
+    }
+  }
+  return {t, y, v, tFall: ti, vImp: vi};
+}
+
+// ---------- estado global da animação ----------
+let S = null;
+let traj1=null, traj2=null, trajFree=null;
+let tEnd = 1;
+let simTime = 0, playing = false, lastFrame = null;
+
+function recompute(){
+  S = state();
+  traj1 = simulate(S.m1, S.drag ? S.b1 : 0, S.y0);
+  traj2 = simulate(S.m2, S.drag ? S.b2 : 0, S.y0);
+  trajFree = simulate(1, 0, S.y0); // queda livre (independe da massa)
+  tEnd = Math.max(traj1.tFall, traj2.tFall, trajFree.tFall);
+  simTime = 0; playing = false; lastFrame = null;
+  $('btnPlay').textContent = '▶ Iniciar';
+  updatePanels();
+  drawAll();
+}
+
+// interpola valor em uma trajetória no instante tt
+function sample(traj, tt){
+  const t = traj.t, n = t.length;
+  if(tt <= 0) return {y: traj.y[0], v: 0};
+  if(tt >= traj.tFall) return {y: 0, v: traj.vImp};
+  let lo=0, hi=n-1;
+  while(hi-lo>1){ const mid=(lo+hi)>>1; if(t[mid]<=tt) lo=mid; else hi=mid; }
+  const f = (tt - t[lo])/(t[hi]-t[lo] || 1);
+  return {
+    y: traj.y[lo] + f*(traj.y[hi]-traj.y[lo]),
+    v: traj.v[lo] + f*(traj.v[hi]-traj.v[lo])
+  };
+}
+
+// ---------- desenho: animação ----------
+function seta(ctx, x, y1, y2, color, label, showVal, value){
+  if(Math.abs(y2-y1) < 5) return;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+  const down = y2 > y1, sz = 9;
+  ctx.beginPath();
+  ctx.moveTo(x, y2);
+  ctx.lineTo(x - sz/1.6, y2 + (down ? -sz : sz));
+  ctx.lineTo(x + sz/1.6, y2 + (down ? -sz : sz));
+  ctx.closePath(); ctx.fill();
+  ctx.font = '600 15px "Segoe UI", Arial'; ctx.textAlign = 'left';
+  const ty = down ? y2 + 18 : y2 - 8;
+  ctx.fillText(label + (showVal && value !== undefined ? ' = ' + fmt(value,1) + ' N' : ''), x + 10, ty);
+}
+
+function drawAnim(){
+  const W = cvA.width, H = cvA.height;
+  ctxA.clearRect(0,0,W,H);
+  const topY = 40, floorY = H - 60;
+
+  // chão com hachuras
+  ctxA.strokeStyle = '#b8c2cc'; ctxA.lineWidth = 2;
+  ctxA.beginPath(); ctxA.moveTo(30, floorY); ctxA.lineTo(W-30, floorY); ctxA.stroke();
+  ctxA.lineWidth = 1;
+  for(let hx = 40; hx < W-30; hx += 26){
+    ctxA.beginPath(); ctxA.moveTo(hx, floorY); ctxA.lineTo(hx-12, floorY+12); ctxA.stroke();
+  }
+
+  // régua vertical à esquerda
+  ctxA.strokeStyle = '#c9d3dc'; ctxA.fillStyle = '#5c6b7a';
+  ctxA.font = '13px "Segoe UI", Arial'; ctxA.textAlign = 'right';
+  ctxA.lineWidth = 1;
+  ctxA.beginPath(); ctxA.moveTo(70, topY); ctxA.lineTo(70, floorY); ctxA.stroke();
+  const nTicks = 5;
+  for(let i=0;i<=nTicks;i++){
+    const yy = floorY - (i/nTicks)*(floorY-topY);
+    ctxA.beginPath(); ctxA.moveTo(64, yy); ctxA.lineTo(70, yy); ctxA.stroke();
+    ctxA.fillText(fmt(S.y0*i/nTicks, S.y0<5?2:1) + ' m', 60, yy+4);
+  }
+
+  const yPix = y => floorY - (y/S.y0)*(floorY-topY);
+  const x1 = W*0.40, x2 = W*0.68;
+  const p1 = sample(traj1, simTime), p2 = sample(traj2, simTime);
+
+  // linha de largada
+  ctxA.setLineDash([6,6]); ctxA.strokeStyle = '#c9d3dc';
+  ctxA.beginPath(); ctxA.moveTo(80, topY); ctxA.lineTo(W-40, topY); ctxA.stroke();
+  ctxA.setLineDash([]);
+
+  const showF = $('showForces').checked, showV = true; // valores sempre junto dos vetores
+  const maxP = Math.max(S.m1, S.m2)*g;
+  const fScale = 70/maxP;
+
+  function drawDCL(xx, yTop, yBot, m, bb, p){
+    if(!showF) return;
+    const P = m*g;
+    const Far = (S.drag ? bb : 0) * p.v;
+    seta(ctxA, xx, yBot, yBot + P*fScale, '#c62828', 'P', showV, P);
+    if(Far > P*0.005) seta(ctxA, xx, yTop, yTop - Far*fScale, '#00897b', 'F\u2090\u1d63', showV, Far);
+  }
+
+  // forma: depende só do próprio corpo — arraste dominante (v_T baixa) é desenhado como folha
+  const vTof = (m,b) => b > 0 ? m*g/b : Infinity;
+  const sheet1 = vTof(S.m1, S.b1) < 3;
+  const sheet2 = vTof(S.m2, S.b2) < 3;
+
+  [[p1,x1,S.m1,S.b1,'#e65100','#bf360c','#ffb46b',sheet1,'1'],
+   [p2,x2,S.m2,S.b2,'#1565c0','#0d47a1','#6fb1f5',sheet2,'2']].forEach(
+   ([p,xx,m,bb,col,colDark,colLight,isSheet,num])=>{
+    const R = 10 + 7*Math.cbrt(m);
+    if(isSheet){
+      // folha: faixa ondulada horizontal
+      const w = 2.8*R, a = 0.30*R, th = Math.max(0.32*R, 4);
+      const hh = a + th/2 + 2;
+      const cy = yPix(p.y) - hh;
+      const xL = xx - w/2, xR = xx + w/2;
+      ctxA.beginPath();
+      ctxA.moveTo(xL, cy + a);
+      ctxA.bezierCurveTo(xx - w/6, cy - a, xx + w/6, cy + a, xR, cy - a);
+      ctxA.lineTo(xR, cy - a + th);
+      ctxA.bezierCurveTo(xx + w/6, cy + a + th, xx - w/6, cy - a + th, xL, cy + a + th);
+      ctxA.closePath();
+      const gr = ctxA.createLinearGradient(xL, 0, xR, 0);
+      gr.addColorStop(0, col); gr.addColorStop(0.5, colLight); gr.addColorStop(1, col);
+      ctxA.fillStyle = gr; ctxA.fill();
+      ctxA.strokeStyle = colDark; ctxA.lineWidth = 2; ctxA.stroke();
+      // número em disco colorido acima da folha
+      ctxA.beginPath(); ctxA.arc(xx, cy - a - 14, 10, 0, 2*Math.PI);
+      ctxA.fillStyle = col; ctxA.fill();
+      ctxA.fillStyle = '#ffffff'; ctxA.font = '700 13px "Segoe UI", Arial'; ctxA.textAlign='center';
+      ctxA.fillText(num, xx, cy - a - 10);
+      drawDCL(xx, cy - a - 2, cy + a + th + 2, m, bb, p);
+    } else {
+      // esfera sólida com brilho
+      const cy = yPix(p.y) - R;
+      const gr = ctxA.createRadialGradient(xx - R*0.35, cy - R*0.35, R*0.15, xx, cy, R);
+      gr.addColorStop(0, colLight); gr.addColorStop(1, col);
+      ctxA.beginPath(); ctxA.arc(xx, cy, R, 0, 2*Math.PI);
+      ctxA.fillStyle = gr; ctxA.fill();
+      ctxA.strokeStyle = colDark; ctxA.lineWidth = 2.5; ctxA.stroke();
+      ctxA.fillStyle = '#ffffff'; ctxA.font = '700 15px "Segoe UI", Arial'; ctxA.textAlign='center';
+      ctxA.fillText(num, xx, cy+5);
+      drawDCL(xx, cy - R, cy + R, m, bb, p);
+    }
+  });
+
+  // rótulos: apenas as massas (b já está nos controles e nas equações)
+  ctxA.textAlign='center'; ctxA.font = '14px "Segoe UI", Arial'; ctxA.fillStyle = '#5c6b7a';
+  ctxA.fillText('m₁ = ' + fmtMass(S.m1), x1, floorY + 34);
+  ctxA.fillText('m₂ = ' + fmtMass(S.m2), x2, floorY + 34);
+
+  $('tClock').textContent = 't = ' + fmt(Math.min(simTime,tEnd),2) + ' s';
+}
+
+// ---------- desenho: gráficos ----------
+function drawGraph(cv, ctx, title, unit, series, vTLines){
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  const L = 60, R = 15, T = 34, B = 44;
+  const pw = W-L-R, ph = H-T-B;
+
+  let maxVal = 0;
+  series.forEach(s => s.data.forEach(v => { if(v>maxVal) maxVal=v; }));
+  // linhas de v_T: só entram no gráfico se estiverem próximas do alcance das curvas
+  const vTVisible = (vTLines||[]).filter(([v]) => isFinite(v) && v > 0 && v <= maxVal*1.6);
+  vTVisible.forEach(([v]) => { if(v>maxVal) maxVal=v; });
+  maxVal = maxVal*1.08 || 1;
+
+  const X = t => L + (t/tEnd)*pw;
+  const Y = v => T + ph - (v/maxVal)*ph;
+
+  // eixos e grade
+  ctx.strokeStyle = '#e4eaf0'; ctx.lineWidth = 1;
+  ctx.font = '12px "Segoe UI", Arial'; ctx.fillStyle = '#5c6b7a';
+  for(let i=0;i<=4;i++){
+    const vv = maxVal*i/4, yy = Y(vv);
+    ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W-R, yy); ctx.stroke();
+    ctx.textAlign='right'; ctx.fillText(fmt(vv, maxVal<5?2:1), L-6, yy+4);
+  }
+  for(let i=0;i<=5;i++){
+    const tt = tEnd*i/5, xx = X(tt);
+    ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, T+ph); ctx.stroke();
+    ctx.textAlign='center'; ctx.fillText(fmt(tt, tEnd<2?2:1), xx, T+ph+18);
+  }
+  ctx.strokeStyle = '#9aa7b3'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(L, T, pw, ph);
+
+  ctx.fillStyle = '#1e2a36'; ctx.font = '600 15px "Segoe UI", Arial'; ctx.textAlign='left';
+  ctx.fillText(title, L, 20);
+  ctx.font = '12px "Segoe UI", Arial'; ctx.fillStyle = '#5c6b7a';
+  ctx.textAlign='center'; ctx.fillText('Tempo, t (s)', L+pw/2, H-8);
+
+  // linhas de v_T (apenas as visíveis na escala)
+  vTVisible.forEach(([v,col])=>{
+    ctx.setLineDash([5,5]); ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W-R, Y(v)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.textAlign='left';
+    ctx.fillText('v_T = ' + fmt(v,1) + ' ' + unit, L+6, Y(v)-5);
+  });
+
+  // curvas (até simTime)
+  series.forEach(s=>{
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.dash ? 1.6 : 2.4;
+    if(s.dash) ctx.setLineDash([7,5]);
+    ctx.beginPath();
+    let started = false;
+    for(let i=0;i<s.t.length;i++){
+      if(s.t[i] > simTime) break;
+      const xx = X(s.t[i]), yy = Y(s.data[i]);
+      if(!started){ ctx.moveTo(xx,yy); started=true; } else ctx.lineTo(xx,yy);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+}
+
+function drawGraphs(){
+  const showFree = S.drag; // referência de queda livre sempre visível quando há arraste
+  const sY = [
+    {t:traj1.t, data:traj1.y, color:'#e65100'},
+    {t:traj2.t, data:traj2.y, color:'#1565c0'}
+  ];
+  const sV = [
+    {t:traj1.t, data:traj1.v, color:'#e65100'},
+    {t:traj2.t, data:traj2.v, color:'#1565c0'}
+  ];
+  if(showFree){
+    sY.push({t:trajFree.t, data:trajFree.y, color:'#8a97a4', dash:true});
+    sV.push({t:trajFree.t, data:trajFree.v, color:'#8a97a4', dash:true});
+  }
+  const vT = [];
+  if(S.drag && S.b1 > 0) vT.push([S.m1*g/S.b1,'#e65100']);
+  if(S.drag && S.b2 > 0) vT.push([S.m2*g/S.b2,'#1565c0']);
+  drawGraph(cvY, ctxY, 'Posição, y (m)', 'm', sY, []);
+  drawGraph(cvV, ctxV, 'Velocidade, v (m/s)', 'm/s', sV, vT);
+}
+
+function drawAll(){ drawAnim(); drawGraphs(); }
+
+// ---------- painéis ----------
+function updatePanels(){
+  const s = S;
+  $('vy0').textContent = fmt(s.y0, s.y0<5?2:1) + ' m';
+  $('vb1').textContent = fmtB(s.b1);
+  $('vb2').textContent = fmtB(s.b2);
+  $('vm1').textContent = fmtMass(s.m1);
+  $('vm2').textContent = fmtMass(s.m2);
+
+  const d1 = s.drag && s.b1 > 0, d2 = s.drag && s.b2 > 0;
+  const vT1 = d1 ? s.m1*g/s.b1 : Infinity;
+  const vT2 = d2 ? s.m2*g/s.b2 : Infinity;
+  $('rVT1').textContent = d1 ? fmt(vT1, vT1<5?2:1) + ' m/s' : '—';
+  $('rVT2').textContent = d2 ? fmt(vT2, vT2<5?2:1) + ' m/s' : '—';
+  $('rT1').textContent = fmt(traj1.tFall,2) + ' s';
+  $('rT2').textContent = fmt(traj2.tFall,2) + ' s';
+
+  const st = $('status');
+  if(!s.drag){
+    st.className = 'status ok';
+    st.textContent = '✓ Sem ar (vácuo): a = g para os dois — caem juntos, independentemente de massa e forma (Galileu).';
+  } else if(!d1 && !d2){
+    st.className = 'status ok';
+    st.textContent = '✓ b₁ = b₂ = 0: equivale à queda livre — os dois caem juntos.';
+  } else if(isFinite(vT1) && isFinite(vT2) && Math.abs(vT1-vT2) < 0.01*Math.max(vT1,vT2)){
+    st.className = 'status hist';
+    st.textContent = '⚠ Mesma razão m/b: mesma v_T — caem (quase) juntos mesmo com ar, ainda que as massas sejam diferentes.';
+  } else {
+    st.className = 'status hist';
+    const winner = vT1 > vT2 ? 'corpo 1' : 'corpo 2';
+    st.textContent = '⚠ Com ar, chega primeiro o ' + winner + ' — o de maior razão m/b (massa × arraste). É o que Aristóteles observava. Desligue o ar e veja o resultado de Galileu.';
+  }
+
+  if(d1 || d2){
+    const linha = (num, m, b, dOn, vT, tau) => dOn ?
+      'Corpo ' + num + ': v_T = m·g/b = <b>' + fmt(vT, vT<5?2:1) + ' m/s</b>, &nbsp; τ = m/b = ' + fmt(tau,2) + ' s' :
+      'Corpo ' + num + ': b = 0 → queda livre (v = g·t)';
+    $('eqs').innerHTML =
+      '<b>2ª lei de Newton (v positivo para baixo):</b> &nbsp; m·dv/dt = mg − b·v ' +
+      '&nbsp;→&nbsp; v(t) = v_T·(1 − e^(−t/τ))<br>' +
+      linha('1', s.m1, s.b1, d1, vT1, s.m1/s.b1) + '<br>' +
+      linha('2', s.m2, s.b2, d2, vT2, s.m2/s.b2);
+  } else {
+    $('eqs').innerHTML =
+      '<b>Queda livre:</b> &nbsp; a = g = ' + fmt(g,1) + ' m/s² &nbsp; (não depende da massa nem da forma)<br>' +
+      'v(t) = g·t &nbsp;&nbsp;&nbsp; y(t) = y₀ − ½·g·t² &nbsp;&nbsp;&nbsp; ' +
+      't de queda = √(2y₀/g) = <b>' + fmt(Math.sqrt(2*s.y0/g),2) + ' s</b>';
+  }
+}
+
+// ---------- laço de animação ----------
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame === null) lastFrame = ts;
+  const dtReal = Math.min((ts - lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  simTime += dtReal * (+$('speed').value);
+  if(simTime >= tEnd){
+    simTime = tEnd; playing = false;
+    $('btnPlay').textContent = '▶ Iniciar';
+  }
+  drawAll();
+  if(playing) requestAnimationFrame(frame);
+}
+
+$('btnPlay').addEventListener('click', ()=>{
+  if(playing){
+    playing = false; $('btnPlay').textContent = '▶ Continuar';
+  } else {
+    if(simTime >= tEnd) simTime = 0;
+    playing = true; lastFrame = null;
+    $('btnPlay').textContent = '⏸ Pausar';
+    requestAnimationFrame(frame);
+  }
+});
+$('btnReset').addEventListener('click', recompute);
+
+['y0','b1','b2','m1','m2'].forEach(id => $(id).addEventListener('input', recompute));
+['drag'].forEach(id => $(id).addEventListener('change', recompute));
+['showForces'].forEach(id => $(id).addEventListener('change', drawAll));
+
+recompute();
+</script>
+</body>
+</html>

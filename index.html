@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIMFIS — Simulações Interativas no Ensino de Física</title>
+<style>
+  :root{
+    --ink:#33261c;
+    --muted:#7d6b5d;
+    --line:#e0d5c8;
+    --paper:#fffdf9;
+    --laranja:#e65100;
+    --marrom:#6d4c41;
+    --mec:#e65100;      /* laranja */
+    --termo:#9c2f14;    /* vermelho terroso */
+    --eletro:#6d4c41;   /* marrom */
+    --ondas:#c98a00;    /* âmbar */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    color:var(--ink);
+    font-size:17px;
+    /* papel milimetrado sutil, em tons quentes */
+    background-color:#f9f6f1;
+    background-image:
+      linear-gradient(#efe7db 1px, transparent 1px),
+      linear-gradient(90deg, #efe7db 1px, transparent 1px);
+    background-size:24px 24px;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:36px 20px 60px}
+  header{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:30px 34px;
+    margin-bottom:34px;
+    overflow:hidden; /* a esfera entra rolando de fora */
+  }
+
+  /* ---- marca: SIMFIS com esferas rolando sobre a mesma linha ---- */
+  .brand{
+    position:relative;
+    display:inline-block;
+    padding:0 0 0 90px;               /* espaço à esquerda para a trilha de esferas */
+    border-bottom:3px solid var(--marrom);  /* linha contínua: chão comum das esferas e do texto */
+  }
+  .brand h1{
+    position:relative; z-index:1;
+    font-family:Cambria,Georgia,"Times New Roman",serif;
+    font-size:2.7rem;font-weight:700;letter-spacing:.02em;
+    padding:0 8px;
+    line-height:1;
+    margin-bottom:-4px;               /* aproxima as letras da linha (SIMFIS não tem descendentes) */
+  }
+  .brand h1 .sim{color:var(--marrom)}
+  .brand h1 .fis{color:var(--laranja)}
+  .ball{
+    position:absolute; z-index:2;     /* esferas à frente do texto */
+    bottom:0;                         /* apoiadas exatamente sobre a linha */
+    width:44px;height:44px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffb46b, #e65100 62%, #b23c00);
+  }
+  .ball::after{ /* três furos, como bola de boliche */
+    content:'';position:absolute;
+    width:5px;height:5px;border-radius:50%;
+    background:#7c3400;
+    top:11px;left:16px;
+    box-shadow: 8px 2px 0 #7c3400, 4px 9px 0 #7c3400;
+  }
+  .b1{left:0;   opacity:1}                        /* sólida, longe do texto */
+  .b2{left:30px;opacity:.42; transform:rotate(120deg)}
+  .b3{left:60px;opacity:.16; transform:rotate(240deg)} /* quase sumida, passa à frente do S */
+  @media (max-width:520px){
+    .brand{padding-left:60px}
+    .b1{left:0}.b2{left:30px}.b3{display:none}
+  }
+
+  header .tagline{
+    margin-top:12px;
+    font-family:Cambria,Georgia,serif;
+    font-size:1.18rem;color:var(--marrom);font-style:italic;
+  }
+  header .desc{color:var(--muted);margin-top:10px;font-size:1.0rem;line-height:1.55}
+  header .grupo{margin-top:14px;font-size:.92rem;color:var(--muted)}
+
+  section{margin-bottom:34px}
+  .area{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .area h2{font-family:Cambria,Georgia,serif;font-size:1.35rem;font-weight:700}
+  .area .tag{width:34px;height:8px;border-radius:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-left:5px solid var(--c, var(--laranja));
+    border-radius:10px;
+    padding:18px 20px;
+    text-decoration:none;color:var(--ink);
+    display:block;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  a.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(61,42,26,.12)}
+  a.card:focus-visible{outline:3px solid var(--c, var(--laranja));outline-offset:2px}
+  .card h3{font-size:1.08rem;font-weight:600;margin-bottom:6px}
+  .card p{font-size:.93rem;color:var(--muted);line-height:1.5}
+  .card .go{display:inline-block;margin-top:10px;font-size:.9rem;font-weight:600;color:var(--c, var(--laranja))}
+  .card .links{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline}
+  a.go{text-decoration:none}
+  a.go:hover{text-decoration:underline}
+  .go2{display:inline-block;margin-top:10px;font-size:.88rem;font-weight:500;color:var(--muted);text-decoration:none}
+  .go2:hover{color:var(--c, var(--laranja));text-decoration:underline}
+  .card.soon{opacity:.62;border-left-style:dashed}
+  .card.soon .go{color:var(--muted);font-weight:500}
+
+  footer{
+    margin-top:20px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .card{transition:none}
+    a.card:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="ball b1" aria-hidden="true"></span>
+      <span class="ball b2" aria-hidden="true"></span>
+      <span class="ball b3" aria-hidden="true"></span>
+      <h1><span class="sim">SIM</span><span class="fis">FIS</span></h1>
+    </div>
+    <p class="tagline">Simulações Interativas no Ensino de Física</p>
+    <p class="desc">Simulações computacionais interativas e abertas, de acesso direto pelo navegador, desenvolvidas como recurso para o ensino e a aprendizagem de Física e integradas a ambientes virtuais de aprendizagem.</p>
+    <p class="grupo">Grupo de Pesquisa <b>Espaços e Recursos Alternativos de Ensino e Aprendizagem</b> (CNPq) — Departamento de Física e Química, ICEI, PUC Minas.</p>
+  </header>
+
+  <section style="--c:var(--mec)">
+    <div class="area"><div class="tag" style="background:var(--mec)"></div><h2>Mecânica</h2></div>
+    <div class="grid">
+      <div class="card" style="--c:var(--mec)">
+        <h3>Queda dos corpos</h3>
+        <p>Dois corpos em queda, com e sem arraste do ar: gráficos y(t) e v(t), velocidade terminal e a razão massa × arraste.</p>
+        <div class="links">
+          <a class="go" href="queda_dos_corpos.html">Abrir simulação →</a>
+          <a class="go2" href="queda_dos_corpos_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Movimento retilíneo</h3>
+        <p>Um corredor em pista de 100 m: MRU e MRUV a partir de x₀, v₀ e a, com rastro estroboscópico e gráficos x(t) e v(t).</p>
+        <div class="links">
+          <a class="go" href="movimento_retilineo.html">Abrir simulação →</a>
+          <a class="go2" href="movimento_retilineo_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Corrida de 100 metros</h3>
+        <p>Um movimento com transição: da arrancada (MRUV) ao trecho de velocidade constante (MRU), com tempo de reação e modelos-limite.</p>
+        <div class="links">
+          <a class="go" href="corrida_100m.html">Abrir simulação →</a>
+          <a class="go2" href="corrida_100m_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Movimento relativo</h3>
+        <p>Pega-pega entre dois corredores: posição, velocidade e aceleração de cada um, instante do encontro e troca de referencial.</p>
+        <div class="links">
+          <a class="go" href="movimento_relativo.html">Abrir simulação →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Lançamento de corpos</h3>
+        <p>Esfera lançada de uma altura h, com velocidade v₀ e ângulo θ: trajetória, alcance e gráficos de posição e velocidade, com e sem arraste.</p>
+        <div class="links">
+          <a class="go" href="lancamento_de_corpos.html">Abrir simulação →</a>
+          <a class="go2" href="lancamento_de_corpos_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Viga sobre dois cavaletes</h3>
+        <p>Equilíbrio estático de um corpo rígido: reações de apoio N₁ e N₂, torques, carga móvel e condição de tombamento.</p>
+        <div class="links">
+          <a class="go" href="viga_cavaletes.html">Abrir simulação →</a>
+          <a class="go2" href="viga_cavaletes_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Alavanca</h3>
+        <p>Barra sobre um pino, massa dependurada e dinamômetro: F_D e a reação N pelo equilíbrio de torques e forças.</p>
+        <div class="links">
+          <a class="go" href="alavanca_apoio_unico.html">Abrir simulação →</a>
+          <a class="go2" href="alavanca_apoio_unico_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card soon" style="--c:var(--mec)">
+        <h3>Plano inclinado e energia</h3>
+        <p>Conservação de energia mecânica com e sem atrito.</p>
+        <span class="go">Em breve</span>
+      </div>
+      <div class="card soon" style="--c:var(--mec)">
+        <h3>Pêndulo simples</h3>
+        <p>Período, comprimento e o limite das pequenas oscilações.</p>
+        <span class="go">Em breve</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="--c:var(--termo)">
+    <div class="area"><div class="tag" style="background:var(--termo)"></div><h2>Termodinâmica</h2></div>
+    <div class="grid">
+      <div class="card soon" style="--c:var(--termo)">
+        <h3>Transformações gasosas</h3>
+        <p>Isotérmica, isobárica e isocórica no diagrama P–V.</p>
+        <span class="go">Em breve</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="--c:var(--eletro)">
+    <div class="area"><div class="tag" style="background:var(--eletro)"></div><h2>Eletromagnetismo</h2></div>
+    <div class="grid">
+      <div class="card soon" style="--c:var(--eletro)">
+        <h3>Indução eletromagnética</h3>
+        <p>Fluxo magnético, Lei de Faraday e Lei de Lenz.</p>
+        <span class="go">Em breve</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="--c:var(--ondas)">
+    <div class="area"><div class="tag" style="background:var(--ondas)"></div><h2>Ondas e Oscilações</h2></div>
+    <div class="grid">
+      <div class="card" style="--c:var(--ondas)">
+        <h3>Marés</h3>
+        <p>Galileu e Newton frente a frente: a água chacoalhando na bacia oceânica ou os dois bojos da força diferencial, com fases da Lua e ciclo de sizígia.</p>
+        <div class="links">
+          <a class="go" href="mares.html">Abrir simulação →</a>
+        </div>
+      </div>
+      <div class="card soon" style="--c:var(--ondas)">
+        <h3>Movimento harmônico simples</h3>
+        <p>Sistema massa-mola: posição, velocidade e energia.</p>
+        <span class="go">Em breve</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+  Material didático de uso livre para fins educacionais. As simulações são
+  desenvolvidas em HTML5/JavaScript com o auxílio da IA
+  <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a> (Anthropic),
+  sob concepção e validação do professor, e podem ser incorporadas a ambientes
+  virtuais de aprendizagem (Canvas, Moodle) via iframe ou link direto.  </footer>
+</div>
+</body>
+</html>

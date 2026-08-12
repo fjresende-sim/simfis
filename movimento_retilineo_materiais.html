@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movimento Retilíneo — Materiais Didáticos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --mec:#e65100; --azul:#1565c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:18px}
+  .crumbs{font-size:.92rem;margin-bottom:10px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--mec);text-decoration:underline}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:.98rem;margin-top:4px}
+  header .abrir{display:inline-block;margin-top:12px;font-size:.95rem;font-weight:600;
+    color:var(--mec);text-decoration:none;border:1px solid var(--mec);
+    border-radius:7px;padding:7px 16px;background:#fff7f2}
+  header .abrir:hover{background:#ffefe4}
+
+  details.topico{background:var(--paper);border:1px solid var(--line);
+    border-left:4px solid var(--mec);border-radius:10px;margin-bottom:14px}
+  details.topico summary{
+    cursor:pointer;padding:16px 20px;font-size:1.12rem;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:12px;user-select:none;
+  }
+  details.topico summary::-webkit-details-marker{display:none}
+  details.topico summary::before{content:'▸';color:var(--mec);font-size:1rem;
+    transition:transform .15s ease}
+  details.topico[open] summary::before{transform:rotate(90deg)}
+  details.topico summary:hover{background:#fff7f2;border-radius:10px}
+  details.topico .conteudo{padding:2px 24px 20px}
+  .conteudo p{color:var(--ink);line-height:1.65;margin-bottom:10px}
+  .conteudo p.obs{color:var(--muted);font-size:.95rem}
+  .conteudo .eqp{font-family:"Cambria Math",Georgia,serif;font-size:1.05rem;
+    text-align:center;color:var(--ink);margin:10px 0 12px;line-height:1.8}
+  .conteudo table.tab{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:.94rem}
+  .conteudo table.tab th{text-align:left;font-weight:600;color:var(--ink);
+    border-bottom:2px solid var(--mec);padding:6px 8px}
+  .conteudo table.tab td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--ink)}
+  .conteudo table.tab td:last-child{color:var(--muted);font-size:.92rem}
+  .conteudo h4{font-size:1.0rem;font-weight:600;margin:14px 0 6px}
+
+  .atv{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px}
+  .atv h3{font-size:1.0rem;font-weight:600;margin-bottom:6px}
+  .atv p{font-size:.96rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+  .atv p:last-child{margin-bottom:0}
+  .atv a{color:var(--azul);font-weight:600;text-decoration:none}
+  .atv a:hover{text-decoration:underline}
+  .atv .tag{display:inline-block;font-size:.8rem;font-weight:600;color:var(--azul);
+    background:#eef4fb;border-radius:5px;padding:2px 8px;margin-bottom:8px}
+  footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    details.topico summary::before{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumbs"><a href="index.html">← Voltar ao catálogo SimFis</a></div>
+    <h1>Movimento retilíneo — Materiais didáticos</h1>
+    <p class="sub">Clique em um tópico para abrir a descrição da simulação, os roteiros de experimentos simulados e as estratégias de uso em resolução de problemas.</p>
+    <a class="abrir" href="movimento_retilineo.html">Abrir simulação →</a>
+  </header>
+
+  <details class="topico">
+    <summary>Descrição da simulação</summary>
+    <div class="conteudo">
+      <h4>O que a simulação apresenta</h4>
+      <p>Um corredor percorre uma pista de 100 m, com posição inicial x₀, velocidade inicial v₀ e aceleração a definidas pelo usuário e <b>constantes durante toda a execução</b>. O rastro estroboscópico — pontos marcados em intervalos de tempo iguais — é a principal representação do movimento: pontos igualmente espaçados indicam velocidade constante (MRU); espaçamento crescente indica movimento acelerado (MRUV). O sistema de coordenadas, atrás de um toggle, mostra o eixo x graduado de 10 em 10 m, como as marcas de uma pista de atletismo. Os gráficos de posição x(t) e velocidade v(t) acompanham o movimento, com o valor inicial de cada grandeza indicado sobre a curva, e três cartões apresentam o tempo até a chegada, a velocidade ao cruzar a linha e a velocidade média no percurso.</p>
+
+      <h4>Modelo físico</h4>
+      <p>A simulação usa as funções horárias da cinemática, sem integração numérica:</p>
+      <p class="eqp">x(t) = x₀ + v₀·t + ½·a·t² &nbsp;&nbsp;&nbsp;&nbsp; v(t) = v₀ + a·t</p>
+      <p>Com a = 0, a velocidade permanece igual a v₀ e a posição varia linearmente com o tempo: é o <b>movimento retilíneo uniforme (MRU)</b>, cujo gráfico x(t) é uma reta e cujo gráfico v(t) é uma horizontal. Com a ≠ 0, a velocidade varia linearmente e a posição descreve uma parábola: é o <b>movimento retilíneo uniformemente variado (MRUV)</b>. Cada execução da simulação corresponde a um único regime — a mensagem de status identifica qual deles está em cena.</p>
+
+      <h4>Parâmetros da simulação</h4>
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
+        <tr><td>Posição inicial x₀</td><td>0 a 90 m</td><td>posição na pista no instante t = 0</td></tr>
+        <tr><td>Velocidade inicial v₀</td><td>0 a 12,5 m/s</td><td>caminhada ≈ 1,5; corrida ≈ 5 a 8; velocista ≈ 12</td></tr>
+        <tr><td>Aceleração a</td><td>0 a 5,0 m/s²</td><td>a = 0 corresponde ao MRU</td></tr>
+        <tr><td>Comprimento da pista</td><td>100 m</td><td>marcas a cada 10 m</td></tr>
+      </table>
+
+      <h4>Hipóteses e limitações</h4>
+      <p class="obs">O corredor é tratado como uma partícula em movimento retilíneo, e os parâmetros permanecem constantes do início ao fim de cada execução. Uma corrida real não é nem MRU nem MRUV: o velocista acelera nos primeiros metros e depois mantém velocidade aproximadamente constante. Nos 100 m de Berlim (2009), Usain Bolt correu em 9,58 s, atingindo um pico de cerca de 12,3 m/s por volta dos três quartos do percurso — sua velocidade média foi de 10,4 m/s. Cada fase pode ser modelada separadamente na simulação, e a comparação entre o modelo e a corrida real é justamente o que torna o exercício de modelagem interessante.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Experimentos simulados</summary>
+    <div class="conteudo">
+      <p>Roteiros em que a simulação é usada como bancada virtual: o estudante coleta dados na simulação, organiza tabelas e analisa os resultados.</p>
+      <div class="atv">
+        <span class="tag">Roteiro 1</span>
+        <h3>Velocidade média e velocidade instantânea</h3>
+        <p>Configurar um MRU com v₀ = 10,4 m/s — a velocidade média de Usain Bolt nos 100 m de Berlim — e verificar que o tempo de percurso simulado coincide com o recorde (9,58 s). Em seguida, discutir: se o tempo total é o mesmo, o modelo descreve bem a corrida? Comparar com os parciais reais (os primeiros 10 m em 1,83 s; trechos de 0,82 s entre 50 e 80 m) e concluir que velocidades médias iguais não implicam movimentos iguais.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 2</span>
+        <h3>Modelando a arrancada</h3>
+        <p>Partindo do repouso (v₀ = 0), procurar o valor de aceleração para o qual o corredor atinge cerca de 12 m/s ao passar pela marca dos 40 m. Registrar a velocidade e o tempo em várias marcas da pista, construir a tabela e comparar com o gráfico v(t). Discutir por que manter essa mesma aceleração até os 100 m produz um resultado fisicamente irreal.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 3</span>
+        <h3>Reconhecendo o modelo pelo rastro e pelos gráficos</h3>
+        <p>Sem olhar os controles, o estudante recebe capturas da cena (rastro estroboscópico) e dos gráficos e deve identificar se o movimento é MRU ou MRUV e estimar v₀ e a. Em seguida, reproduz a configuração na simulação para conferir. Variar um único parâmetro por vez ajuda a isolar o efeito de cada um.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Estratégias para resolução de problemas</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Estratégia 1</span>
+        <h3>Prever — observar — explicar</h3>
+        <p>Antes de executar, o estudante calcula no papel o tempo de percurso para uma configuração proposta (por exemplo, x₀ = 0, v₀ = 8,0 m/s e a = 0; depois v₀ = 0 e a = 2,0 m/s²), registra a previsão e só então simula, comparando os valores e explicando as diferenças.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 2</span>
+        <h3>Leitura e interpretação de gráficos</h3>
+        <p>Problemas formulados diretamente sobre os gráficos: relacionar a inclinação de x(t) com a velocidade, reconhecer no gráfico v(t) a distinção entre MRU (horizontal) e MRUV (reta inclinada), e interpretar a área sob a curva de v(t) como o deslocamento — comparando-a com a leitura direta da posição na pista.</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Material didático de uso livre para fins educacionais — SimFis, Grupo de Pesquisa
+    Espaços e Recursos Alternativos de Ensino e Aprendizagem (CNPq), Departamento de
+    Física e Química, ICEI, PUC Minas.
+  </footer>
+</div>
+</body>
+</html>

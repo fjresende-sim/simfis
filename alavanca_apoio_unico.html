@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alavanca</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --pino:#1565c0; --dina:#00897b;
+    --pesoM:#c62828; --pesom:#e65100; --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 26px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .toggles{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  button{
+    font:inherit;font-size:.92rem;padding:6px 14px;border:1px solid var(--pino);
+    background:#eef4fb;color:var(--pino);border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .res .lbl{font-size:.85rem;color:var(--muted);margin-bottom:2px}
+  .res .val{font-size:1.45rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .res.fd .val{color:var(--dina)} .res.n .val{color:var(--pino)}
+  .res .dir{font-size:.9rem;font-weight:500;color:var(--muted)}
+  .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.bad{background:#ffebee;color:var(--warn)}
+  .eq{
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    font-family:"Cambria Math",Georgia,serif;font-size:1.02rem;color:var(--muted);line-height:1.9;
+  }
+  .eq b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Alavanca</h1>
+    <p>Barra rígida uniforme sobre um pino em O, massa dependurada e dinamômetro. A simulação calcula a força do dinamômetro F_D (módulo e sentido) e a reação N do pino.</p>
+  </header>
+
+  <div class="panel">
+    <canvas id="cv" width="1000" height="440"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="ctrl">
+        <label>Comprimento da barra L <b id="vL">0,80 m</b></label>
+        <input type="range" id="L" min="0.4" max="1.2" step="0.01" value="0.80">
+      </div>
+      <div class="ctrl">
+        <label>Massa da barra M <b id="vM">120 g</b></label>
+        <input type="range" id="M" min="0" max="500" step="5" value="120">
+      </div>
+      <div class="ctrl">
+        <label>Posição do pino (d, a partir de A) <b id="vd">0,20 m</b></label>
+        <input type="range" id="d" min="0" max="1.2" step="0.01" value="0.20">
+      </div>
+      <div class="ctrl">
+        <label>Massa dependurada m <b id="vm">150 g</b></label>
+        <input type="range" id="m" min="0" max="500" step="5" value="150">
+      </div>
+      <div class="ctrl">
+        <label>Posição da massa (x<sub>m</sub>) <b id="vxm">0,00 m</b></label>
+        <input type="range" id="xm" min="0" max="1.2" step="0.01" value="0">
+      </div>
+      <div class="ctrl">
+        <label>Posição do dinamômetro (x<sub>F</sub>) <b id="vxf">0,80 m</b></label>
+        <input type="range" id="xf" min="0" max="1.2" step="0.01" value="0.80">
+      </div>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="showForces" checked> Mostrar vetores de força (DCL)</label>
+      <label><input type="checkbox" id="showValues" checked> Mostrar valores no diagrama</label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="results">
+      <div class="res fd"><div class="lbl">Força do dinamômetro F<sub>D</sub></div><div class="val" id="rFD">—</div><div class="dir" id="dFD"></div></div>
+      <div class="res n"><div class="lbl">Reação do pino N</div><div class="val" id="rN">—</div><div class="dir" id="dN"></div></div>
+      <div class="res"><div class="lbl">Peso da barra P (= Mg)</div><div class="val" id="rPM">—</div></div>
+      <div class="res"><div class="lbl">Peso da massa P<sub>m</sub> (= mg)</div><div class="val" id="rPm">—</div></div>
+    </div>
+    <div class="status ok" id="status">Em equilíbrio</div>
+    <div class="eq" id="eqs"></div>
+  </div>
+</div>
+
+<script>
+const g = 9.8;
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const sliders = ['L','M','d','m','xm','xf'];
+const fmt = (v,dec=2) => v.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const fmt3 = v => v.toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
+
+function state(){
+  return {
+    L:+$('L').value, M:+$('M').value/1000,
+    d:+$('d').value, m:+$('m').value/1000,
+    xm:+$('xm').value, xf:+$('xf').value
+  };
+}
+
+function clampInputs(){
+  const L = +$('L').value;
+  ['d','xm','xf'].forEach(id=>{
+    $(id).max = L;
+    if(+$(id).value > L) $(id).value = L;
+  });
+}
+
+function compute(s){
+  const PM = s.M * g, Pm = s.m * g;
+  const xC = s.L/2;
+  const lever = s.xf - s.d;
+  const valid = Math.abs(lever) > 0.005;
+  let FD = NaN, N = NaN;
+  if(valid){
+    // Στ = 0 em torno do pino (anti-horário positivo, F_D positiva = para cima):
+    // −(x_m − d)·P_m − (x_C − d)·P_M + (x_F − d)·F_D = 0
+    FD = ((s.xm - s.d)*Pm + (xC - s.d)*PM) / lever;
+    // ΣF_y = 0 (N positiva = para cima):
+    N = PM + Pm - FD;
+  }
+  return {PM, Pm, xC, lever, FD, N, valid};
+}
+
+function arrow(x, y1, y2, color, label, showVal, value){
+  if(Math.abs(y2-y1) < 4) return;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+  const down = y2 > y1, sz = 9;
+  ctx.beginPath();
+  ctx.moveTo(x, y2);
+  ctx.lineTo(x - sz/1.6, y2 + (down ? -sz : sz));
+  ctx.lineTo(x + sz/1.6, y2 + (down ? -sz : sz));
+  ctx.closePath(); ctx.fill();
+  ctx.font = '600 16px "Segoe UI", Arial'; ctx.textAlign = 'center';
+  const ty = down ? y2 + 22 : y2 - 10;
+  ctx.fillText(label + (showVal && value !== undefined ? ' = ' + fmt3(Math.abs(value)) + ' N' : ''), x, ty);
+}
+
+function draw(){
+  clampInputs();
+  const s = state();
+  const r = compute(s);
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+
+  const pad = 100;
+  const px = x => pad + (x/s.L)*(W - 2*pad);
+  const barY = 200, barH = 14;
+  const floorY = 330;
+
+  // chão
+  ctx.strokeStyle = '#b8c2cc'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(30, floorY); ctx.lineTo(W-30, floorY); ctx.stroke();
+  ctx.lineWidth = 1;
+  for(let hx = 40; hx < W-30; hx += 26){
+    ctx.beginPath(); ctx.moveTo(hx, floorY); ctx.lineTo(hx-12, floorY+12); ctx.stroke();
+  }
+
+  // pino (triângulo + círculo de articulação)
+  const pxo = px(s.d);
+  ctx.fillStyle = '#eef2f6'; ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(pxo, barY + barH/2 + 2);
+  ctx.lineTo(pxo - 28, floorY);
+  ctx.lineTo(pxo + 28, floorY);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(pxo, barY, 7, 0, 2*Math.PI);
+  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1565c0'; ctx.font = '600 15px "Segoe UI", Arial'; ctx.textAlign='center';
+  ctx.fillText('O', pxo, floorY - 12);
+
+  // barra
+  const grad = ctx.createLinearGradient(0, barY - barH/2, 0, barY + barH/2);
+  grad.addColorStop(0, '#d7b98e'); grad.addColorStop(1, '#b08d5f');
+  ctx.fillStyle = grad; ctx.strokeStyle = '#8a6d45'; ctx.lineWidth = 1.5;
+  ctx.fillRect(px(0), barY - barH/2, px(s.L)-px(0), barH);
+  ctx.strokeRect(px(0), barY - barH/2, px(s.L)-px(0), barH);
+
+  // extremidades A e B
+  ctx.fillStyle = '#5c6b7a'; ctx.font = '600 15px "Segoe UI", Arial';
+  ctx.fillText('A', px(0), barY - 16);
+  ctx.fillText('B', px(s.L), barY - 16);
+
+  // centro C
+  const cx = px(r.xC);
+  ctx.strokeStyle = '#1e2a36'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, barY, 7, 0, 2*Math.PI); ctx.stroke();
+  ctx.fillStyle = '#1e2a36';
+  ctx.beginPath(); ctx.arc(cx, barY, 7, -Math.PI/2, 0); ctx.lineTo(cx, barY); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, barY, 7, Math.PI/2, Math.PI); ctx.lineTo(cx, barY); ctx.fill();
+  ctx.font = '13px "Segoe UI", Arial';
+  ctx.fillText('C', cx + 14, barY - 10);
+
+  // massa dependurada (fio + bloco)
+  if(s.m > 0){
+    const mx = px(s.xm);
+    const fio = 34, bw = 26 + s.m*60, bh = 22 + s.m*50;
+    ctx.strokeStyle = '#7a8794'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(mx, barY + barH/2); ctx.lineTo(mx, barY + barH/2 + fio); ctx.stroke();
+    ctx.fillStyle = '#ffe0b2'; ctx.strokeStyle = '#e65100'; ctx.lineWidth = 2;
+    ctx.fillRect(mx - bw/2, barY + barH/2 + fio, bw, bh);
+    ctx.strokeRect(mx - bw/2, barY + barH/2 + fio, bw, bh);
+    ctx.fillStyle = '#e65100'; ctx.font = '600 14px "Segoe UI", Arial'; ctx.textAlign = 'center';
+    ctx.fillText('m', mx, barY + barH/2 + fio + bh/2 + 5);
+  }
+
+  // dinamômetro (mola estilizada acima ou abaixo conforme sentido de F_D)
+  if(r.valid && Math.abs(r.FD) > 0.0005){
+    const fx = px(s.xf);
+    const up = r.FD > 0; // F_D para cima → dinamômetro puxa por cima
+    const y0 = up ? barY - barH/2 : barY + barH/2;
+    const dir = up ? -1 : 1;
+    ctx.strokeStyle = '#00897b'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fx, y0);
+    let yy = y0 + dir*8;
+    ctx.lineTo(fx, yy);
+    for(let i=0;i<5;i++){
+      ctx.lineTo(fx + (i%2?-8:8), yy + dir*6);
+      yy += dir*6;
+    }
+    ctx.lineTo(fx, yy + dir*8);
+    ctx.stroke();
+    ctx.font = '600 14px "Segoe UI", Arial'; ctx.fillStyle = '#00897b'; ctx.textAlign='center';
+    ctx.fillText('', fx, yy + dir*26);
+  }
+
+  // régua
+  ctx.fillStyle = '#5c6b7a'; ctx.font = '14px "Segoe UI", Arial'; ctx.textAlign='center';
+  ctx.fillText('0', px(0), floorY + 34);
+  ctx.fillText(fmt(s.L) + ' m', px(s.L), floorY + 34);
+  ctx.fillText('d = ' + fmt(s.d) + ' m', pxo, floorY + 52);
+
+  // DCL
+  if($('showForces').checked && r.valid){
+    const showVal = $('showValues').checked;
+    // Escala única: comprimentos estritamente proporcionais aos módulos
+    const maxF = Math.max(r.PM, r.Pm, Math.abs(r.FD), Math.abs(r.N), 0.001);
+    const scale = 110 / maxF;
+    // Peso da barra P (para baixo, aplicado em C)
+    if(r.PM > 0.0005){
+      arrow(cx, barY, barY + r.PM*scale, '#c62828', 'P', showVal, r.PM);
+    }
+    // Peso da massa Pₘ (para baixo, aplicado em x_m)
+    if(s.m > 0){
+      arrow(px(s.xm), barY, barY + r.Pm*scale, '#e65100', 'P\u2098', showVal, r.Pm);
+    }
+    // Reação N (aplicada exatamente no pino, em O)
+    if(Math.abs(r.N) > 0.0005){
+      arrow(pxo, barY, barY - Math.sign(r.N)*Math.abs(r.N)*scale, '#1565c0', 'N', showVal, r.N);
+    }
+    // F_D (aplicada exatamente em x_F)
+    if(Math.abs(r.FD) > 0.0005){
+      arrow(px(s.xf), barY, barY - Math.sign(r.FD)*Math.abs(r.FD)*scale, '#00897b', 'F_D', showVal, r.FD);
+    }
+  }
+
+  // resultados
+  const setaFD = r.FD > 0 ? '↑ para cima' : (r.FD < 0 ? '↓ para baixo' : '');
+  const setaN  = r.N  > 0 ? '↑ para cima' : (r.N  < 0 ? '↓ para baixo (o pino segura a barra)' : '');
+  $('rFD').textContent = r.valid ? fmt3(Math.abs(r.FD)) + ' N' : '—';
+  $('dFD').textContent = r.valid ? setaFD : '';
+  $('rN').textContent = r.valid ? fmt3(Math.abs(r.N)) + ' N' : '—';
+  $('dN').textContent = r.valid ? setaN : '';
+  $('rPM').textContent = fmt3(r.PM) + ' N';
+  $('rPm').textContent = fmt3(r.Pm) + ' N';
+
+  const st = $('status');
+  if(!r.valid){
+    st.className = 'status bad';
+    st.textContent = '⚠ O dinamômetro está sobre o pino (x_F = d): sem braço de alavanca, F_D não tem efeito. Afaste-os.';
+  } else if(r.FD < -0.0005){
+    st.className = 'status bad';
+    st.textContent = '⚠ Atenção ao sentido: com estes valores, o equilíbrio exige F_D para BAIXO (o lado da massa vence o lado da barra).';
+  } else {
+    st.className = 'status ok';
+    st.textContent = '✓ Em equilíbrio estático: ΣF = 0 e Στ = 0, com F_D para cima.';
+  }
+
+  if(r.valid){
+    $('eqs').innerHTML =
+      '<b>Στ = 0</b> (polo em O, anti-horário positivo): &nbsp; F<sub>D</sub>·(x<sub>F</sub> − d) = P<sub>m</sub>·(x<sub>m</sub> − d) + P·(L/2 − d)<br>' +
+      'F<sub>D</sub> = [' + fmt3(r.Pm) + '·(' + fmt(s.xm) + ' − ' + fmt(s.d) + ') + ' +
+      fmt3(r.PM) + '·(' + fmt(r.xC) + ' − ' + fmt(s.d) + ')] / ' + fmt(r.lever) +
+      ' = <b>' + fmt3(r.FD) + ' N</b> ' + (r.FD>=0?'(↑)':'(↓)') + '<br>' +
+      '<b>ΣF<sub>y</sub> = 0:</b> &nbsp; N = P + P<sub>m</sub> − F<sub>D</sub> = ' + fmt3(r.PM) + ' + ' + fmt3(r.Pm) +
+      ' − (' + fmt3(r.FD) + ') = <b>' + fmt3(r.N) + ' N</b> ' + (r.N>=0?'(↑)':'(↓)');
+  } else {
+    $('eqs').innerHTML = 'Afaste o dinamômetro do pino para resolver o sistema (x<sub>F</sub> ≠ d).';
+  }
+
+  // rótulos
+  $('vL').textContent = fmt(s.L) + ' m';
+  $('vM').textContent = (s.M*1000) + ' g';
+  $('vd').textContent = fmt(s.d) + ' m';
+  $('vm').textContent = (s.m*1000) + ' g';
+  $('vxm').textContent = fmt(s.xm) + ' m';
+  $('vxf').textContent = fmt(s.xf) + ' m';
+}
+
+sliders.forEach(id => $(id).addEventListener('input', draw));
+['showForces','showValues'].forEach(id => $(id).addEventListener('change', draw));
+draw();
+</script>
+</body>
+</html>
