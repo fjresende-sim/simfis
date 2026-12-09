@@ -16,7 +16,7 @@
     --termo:#9c2f14;    /* vermelho terroso */
     --eletro:#6d4c41;   /* marrom */
     --ondas:#c98a00;    /* âmbar */
-    --exp:#00796b;      /* verde-azulado: experiências */
+    --exp:#00796b;      /* verde-azulado: Expfis */
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
@@ -84,23 +84,15 @@
     font-size:1.18rem;color:var(--marrom);font-style:italic;
   }
   header .desc{color:var(--muted);margin-top:10px;font-size:1.0rem;line-height:1.55}
+  .ponte{margin-top:6px;font-size:.95rem}
+  .ponte a{color:var(--exp);font-weight:600;text-decoration:none}
+  .ponte a:hover{text-decoration:underline}
   header .grupo{margin-top:14px;font-size:.92rem;color:var(--muted)}
 
   section{margin-bottom:34px}
   .area{display:flex;align-items:center;gap:12px;margin-bottom:14px}
   .area h2{font-family:Cambria,Georgia,serif;font-size:1.35rem;font-weight:700}
   .area .tag{width:34px;height:8px;border-radius:4px}
-  .abas-indice{display:flex;gap:6px;margin-bottom:26px;border-bottom:2px solid var(--line)}
-  .aba-btn{
-    font:inherit;font-size:1.08rem;font-weight:600;padding:12px 24px;background:none;border:none;
-    border-bottom:4px solid transparent;margin-bottom:-2px;color:var(--muted);cursor:pointer;
-    border-radius:8px 8px 0 0;
-  }
-  .aba-btn:hover{color:var(--ink);background:rgba(255,255,255,.55)}
-  .aba-btn[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ac, var(--laranja))}
-  .aba-btn:focus-visible{outline:3px solid var(--ac, var(--laranja));outline-offset:-3px}
-  .exp-desc{color:var(--muted);font-size:1rem;line-height:1.55;margin:0 0 18px;max-width:64ch}
-  @media (max-width:520px){ .aba-btn{flex:1;padding:12px 8px;font-size:1rem} }
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 
   .card{
@@ -148,14 +140,9 @@
     <p class="tagline">Simulações Interativas no Ensino de Física</p>
     <p class="desc">Simulações computacionais interativas e abertas, de acesso direto pelo navegador, desenvolvidas como recurso para o ensino e a aprendizagem de Física e integradas a ambientes virtuais de aprendizagem.</p>
     <p class="grupo">Grupo de Pesquisa <b>Espaços e Recursos Alternativos de Ensino e Aprendizagem</b> (CNPq) — Departamento de Física e Química, ICEI, PUC Minas.</p>
+    <p class="ponte">Além de simular, meça: <a href="https://expfis.netlify.app/">EXPFIS — Experiências de Física com aquisição de dados →</a></p>
   </header>
 
-  <nav class="abas-indice" role="tablist" aria-label="Seções do catálogo">
-    <button class="aba-btn" role="tab" id="tab-sim" aria-controls="painel-sim" aria-selected="true" data-aba="simulacoes" style="--ac:var(--laranja)">Simulações</button>
-    <button class="aba-btn" role="tab" id="tab-exp" aria-controls="painel-exp" aria-selected="false" data-aba="experiencias" tabindex="-1" style="--ac:var(--exp)">Experiências</button>
-  </nav>
-
-  <div id="painel-sim" role="tabpanel" aria-labelledby="tab-sim">
 
   <section style="--c:var(--mec)">
     <div class="area"><div class="tag" style="background:var(--mec)"></div><h2>Mecânica</h2></div>
@@ -332,52 +319,6 @@
     </div>
   </section>
 
-  </div>
-
-  <div id="painel-exp" role="tabpanel" aria-labelledby="tab-exp" hidden>
-    <p class="exp-desc">Além de simular, meça.</p>
-    <div class="grid">
-      <div class="card" style="--c:var(--exp)">
-        <h3>Análise de uma experiência de movimento</h3>
-        <p>Cronômetro com marcas ao longo do percurso, para uma caminhada de 10 a 100 m (cabe até num corredor) ou uma corrida de 100 m: tabela de tempos, gráficos de x(t) e v(t), ajuste de MRU, MRUV ou modelo exponencial, e dados salvos para exportar.</p>
-        <div class="links">
-          <a class="go" href="analise_movimento.html">Abrir aplicativo →</a>
-          <a class="go2" href="analise_movimento_materiais.html">Materiais didáticos →</a>
-        </div>
-      </div>
-      <div class="card" style="--c:var(--exp)">
-        <h3>Análise de colisões inelásticas</h3>
-        <p>Uma esfera solta sobre uma superfície rígida perde energia a cada colisão: o microfone do celular registra os impactos, e os intervalos dão a altura de cada ressalto, a energia retida e o coeficiente de restituição.</p>
-        <div class="links">
-          <a class="go" href="colisoes_inelasticas.html">Abrir aplicativo →</a>
-          <a class="go2" href="colisoes_inelasticas_materiais.html">Materiais didáticos →</a>
-        </div>
-      </div>
-      <div class="card" style="--c:var(--exp)">
-        <h3>Análise da queda livre</h3>
-        <p>O microfone do celular registra os impactos de corpos em queda: um fio com contas solto de uma só vez, ou um corpo solto ao sinal de um bipe. Gráfico da altura em função do tempo, aceleração da gravidade com incerteza e o tempo de reação de quem solta.</p>
-        <div class="links">
-          <a class="go" href="analise_queda.html">Abrir aplicativo →</a>
-          <a class="go2" href="analise_queda_materiais.html">Materiais didáticos →</a>
-        </div>
-      </div>
-      <div class="card" style="--c:var(--exp)">
-        <h3>Análise do movimento de um elevador</h3>
-        <p>O acelerômetro do celular registra uma viagem de elevador: aceleração em cada fase, com incerteza, gráficos da velocidade e da posição e a altura percorrida. Mostra o que um dinamômetro deveria marcar e aceita dados do phyphox.</p>
-        <div class="links">
-          <a class="go" href="analise_elevador.html">Abrir aplicativo →</a>
-          <a class="go2" href="analise_elevador_materiais.html">Materiais didáticos →</a>
-        </div>
-      </div>
-      <div class="card" style="--c:var(--exp)">
-        <h3>Análise do movimento de um carrinho</h3>
-        <p>O acelerômetro do celular, preso sobre um carrinho, registra o movimento em pista horizontal ou inclinada: inclinação da pista, aceleração com incerteza, gráficos da velocidade e da posição, atrito e a comparação com g·sen θ.</p>
-        <div class="links">
-          <a class="go" href="analise_carrinho.html">Abrir aplicativo →</a>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <footer>
   Material didático de uso livre para fins educacionais. As simulações são
@@ -387,28 +328,8 @@
   virtuais de aprendizagem (Canvas, Moodle) via iframe ou link direto.  </footer>
 </div>
 <script>
-(function(){
-  const abas = Array.from(document.querySelectorAll('.aba-btn'));
-  function mostrar(nome){
-    abas.forEach(b => {
-      const on = b.dataset.aba === nome;
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-      b.tabIndex = on ? 0 : -1;
-      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
-    });
-    try{ history.replaceState(null, '', nome === 'experiencias' ? '#experiencias' : location.pathname + location.search); }catch(e){}
-  }
-  abas.forEach((b, i) => {
-    b.addEventListener('click', () => mostrar(b.dataset.aba));
-    b.addEventListener('keydown', ev => {
-      if(ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
-      const k = (i + (ev.key === 'ArrowRight' ? 1 : abas.length - 1)) % abas.length;
-      mostrar(abas[k].dataset.aba); abas[k].focus();
-    });
-  });
-  window.addEventListener('hashchange', () => mostrar(location.hash === '#experiencias' ? 'experiencias' : 'simulacoes'));
-  if(location.hash === '#experiencias') mostrar('experiencias');
-})();
+// a antiga aba Experiências mudou para o Expfis
+if(location.hash === '#experiencias') location.replace('https://expfis.netlify.app/');
 </script>
 </body>
 </html>
