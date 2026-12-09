@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Torque de uma Força — Materiais Didáticos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --mec:#e65100; --azul:#1565c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:18px}
+  .crumbs{font-size:.92rem;margin-bottom:10px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--mec);text-decoration:underline}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:.98rem;margin-top:4px}
+  header .abrir{display:inline-block;margin-top:12px;font-size:.95rem;font-weight:600;
+    color:var(--mec);text-decoration:none;border:1px solid var(--mec);
+    border-radius:7px;padding:7px 16px;background:#fff7f2}
+  header .abrir:hover{background:#ffefe4}
+
+  details.topico{background:var(--paper);border:1px solid var(--line);
+    border-left:4px solid var(--mec);border-radius:10px;margin-bottom:14px}
+  details.topico summary{
+    cursor:pointer;padding:16px 20px;font-size:1.12rem;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:12px;user-select:none;
+  }
+  details.topico summary::-webkit-details-marker{display:none}
+  details.topico summary::before{content:'▸';color:var(--mec);font-size:1rem;
+    transition:transform .15s ease}
+  details.topico[open] summary::before{transform:rotate(90deg)}
+  details.topico summary:hover{background:#fff7f2;border-radius:10px}
+  details.topico .conteudo{padding:2px 24px 20px}
+  .conteudo p{color:var(--ink);line-height:1.65;margin-bottom:10px}
+  .conteudo p.obs{color:var(--muted);font-size:.95rem}
+  .conteudo .eqp{font-family:"Cambria Math",Georgia,serif;font-size:1.05rem;
+    text-align:center;color:var(--ink);margin:10px 0 12px;line-height:1.8}
+  .conteudo table.tab{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:.94rem}
+  .conteudo table.tab th{text-align:left;font-weight:600;color:var(--ink);
+    border-bottom:2px solid var(--mec);padding:6px 8px}
+  .conteudo table.tab td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--ink)}
+  .conteudo table.tab td:last-child{color:var(--muted);font-size:.92rem}
+  .conteudo h4{font-size:1.0rem;font-weight:600;margin:14px 0 6px}
+
+  .atv{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px}
+  .atv h3{font-size:1.0rem;font-weight:600;margin-bottom:6px}
+  .atv p{font-size:.96rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+  .atv p:last-child{margin-bottom:0}
+  .atv a{color:var(--azul);font-weight:600;text-decoration:none}
+  .atv a:hover{text-decoration:underline}
+  .atv .tag{display:inline-block;font-size:.8rem;font-weight:600;color:var(--azul);
+    background:#eef4fb;border-radius:5px;padding:2px 8px;margin-bottom:8px}
+  footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    details.topico summary::before{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumbs"><a href="index.html">← Voltar ao catálogo SimFis</a></div>
+    <h1>Torque de uma força — Materiais didáticos</h1>
+    <p class="sub">Clique em um tópico para abrir a descrição da simulação, os roteiros de experimentos simulados e as estratégias de uso em resolução de problemas.</p>
+    <a class="abrir" href="torque_de_uma_forca.html">Abrir simulação →</a>
+  </header>
+
+  <details class="topico">
+    <summary>Descrição da simulação</summary>
+    <div class="conteudo">
+      <h4>O que a simulação apresenta</h4>
+      <p>Uma chave de boca na horizontal, presa a um parafuso, e um torquímetro analógico acoplado ao eixo do parafuso. A chave não gira: o torquímetro mede o torque que a força aplicada na chave transmite ao parafuso, e o ponteiro o indica em uma escala de 0 a 20 N·m, com menor divisão de 0,5 N·m. O cabo da chave tem uma régua em centímetros, contada a partir do eixo do parafuso.</p>
+      <p>O estudante controla três grandezas, todas ao mesmo tempo e sem reinício: a intensidade da força F, o ponto de aplicação r, medido do eixo ao longo do cabo, e o ângulo θ entre a chave, isto é, a direção do eixo ao ponto de aplicação, e a força. A força é uma seta verde aplicada no ponto escolhido, e um arco indica o ângulo. Com θ entre 0° e 180°, a força tende a girar a chave sempre no sentido anti-horário.</p>
+      <p>Três ferramentas de análise ficam desligadas por padrão, para que o estudante meça antes de interpretar. "Componentes da força" mostra F<sub>∥</sub>, paralela à chave, e F<sub>⊥</sub>, perpendicular a ela. "Linha de ação e braço de alavanca" mostra a reta ao longo da qual a força atua e o segmento d, da linha ao eixo, que é perpendicular a ela. "Mostrar o torque do modelo" acrescenta ao mostrador a leitura digital do valor exato, para conferência. Os valores de F<sub>∥</sub>, F<sub>⊥</sub> e d aparecem em um quadro no canto da cena.</p>
+
+      <h4>Modelo físico</h4>
+      <p>O torque de uma força em relação a um eixo é o produto vetorial do vetor posição, que vai do eixo ao ponto de aplicação, pela força. Como tudo ocorre em um plano, basta o seu módulo:</p>
+      <p class="eqp">τ = r · F · sen θ</p>
+      <p>O mesmo valor tem duas outras leituras, que a simulação permite visualizar. Decompondo a força em uma componente ao longo da chave e outra perpendicular a ela, F<sub>∥</sub> = F cos θ e F<sub>⊥</sub> = F sen θ, só a perpendicular produz torque, pois a paralela tem linha de ação passando pelo eixo:</p>
+      <p class="eqp">τ = r · F<sub>⊥</sub></p>
+      <p>Alternativamente, o braço de alavanca é a distância d do eixo à linha de ação da força, e d = r sen θ, de modo que</p>
+      <p class="eqp">τ = d · F</p>
+      <p>Consequências: para r e F dados, o torque é máximo em θ = 90°, onde vale r·F, e nulo em θ = 0° e 180°, quando a força tem a direção da chave. Como sen θ = sen (180° − θ), os ângulos θ e 180° − θ produzem o mesmo torque. O torque cresce proporcionalmente a F e a r. A unidade é o N·m, que dimensionalmente é a mesma do joule, mas o torque não é uma energia.</p>
+      <p>Diferentemente das simulações de dinâmica, aqui o modelo é a própria definição de torque: o ponteiro marca o valor de r·F·sen θ. O papel da simulação é permitir que o estudante "meça" esse torque, varie uma grandeza de cada vez e descubra como ele depende de cada uma, antes de conhecer a expressão. As ferramentas de análise servem para interpretá-la depois.</p>
+
+      <h4>Parâmetros da simulação</h4>
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
+        <tr><td>Intensidade da força, F</td><td>0 a 50 N (passo 1 N)</td><td>valor exato, definido pelo controle</td></tr>
+        <tr><td>Ponto de aplicação, r</td><td>0,05 a 0,30 m (passo 0,01 m)</td><td>medido do eixo do parafuso, ao longo do cabo</td></tr>
+        <tr><td>Ângulo entre a chave e a força, θ</td><td>0° a 180° (passo 1°)</td><td>mantém o sentido anti-horário do torque</td></tr>
+        <tr><td>Torquímetro</td><td>0 a 20 N·m, menor divisão 0,5 N·m</td><td>incerteza de leitura ±0,25 N·m</td></tr>
+        <tr><td>Maior torque possível</td><td>15 N·m</td><td>r = 0,30 m, F = 50 N, θ = 90°</td></tr>
+      </table>
+
+      <h4>Hipóteses e limitações</h4>
+      <p class="obs">A chave é rígida e fica parada, presa ao parafuso; o torquímetro mede o torque transmitido ao parafuso, calculado em relação ao eixo dele, sem atrito, sem folga e sem considerar o peso da chave. A força atua sempre no plano da chave, em um ponto da linha central do cabo. Como θ vai de 0° a 180°, o torque tem sempre o mesmo sentido, e torques no sentido horário não são tratados. Os valores de F, r e θ são exatos, e o ponteiro marca o valor exato do modelo, sem ruído: a incerteza da medida vem apenas da resolução da escala, e fica grande, em termos relativos, para torques pequenos. As setas de força têm comprimento proporcional a F, com um mínimo para forças pequenas.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Experimentos simulados</summary>
+    <div class="conteudo">
+      <p>Roteiros em que a simulação é usada como bancada virtual: o estudante coleta dados no torquímetro, organiza tabelas e analisa os resultados. Nos três primeiros, varia-se uma grandeza de cada vez, com as ferramentas de análise desligadas, e a expressão do torque é construída a partir dos dados. A incerteza de cada leitura é metade da menor divisão do mostrador, ±0,25 N·m, e deve ser representada nos gráficos.</p>
+      <div class="atv">
+        <span class="tag">Roteiro 1</span>
+        <h3>O torque e a intensidade da força</h3>
+        <p>Com r = 0,20 m e θ = 90°, variar F de 5 N a 50 N, em passos de 5 N, e ler o torque a cada valor. Organizar os dados em uma tabela com as colunas "Intensidade da força, F (N)", "Torque, τ (N·m)" e "Razão, τ/F (m)". Construir o gráfico τ × F, com as barras de erro, e traçar a reta que melhor se ajusta aos pontos. Verificar se ela passa pela origem, e obter o coeficiente angular e a sua unidade. Comparar o coeficiente com o valor de r. Discutir o que acontece com o torque quando a força dobra.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 2</span>
+        <h3>O torque e o ponto de aplicação</h3>
+        <p>Com F = 30 N e θ = 90°, variar r de 0,05 m a 0,30 m, em passos de 0,05 m, e ler o torque. Montar a tabela com as colunas "Ponto de aplicação, r (m)", "Torque, τ (N·m)" e "Razão, τ/r (N)", e construir o gráfico τ × r. Obter o coeficiente angular da reta e compará-lo com F. Em seguida, descobrir qual força, aplicada a r = 0,05 m, produz o mesmo torque que F = 6 N a r = 0,30 m, e discutir por que é mais fácil afrouxar um parafuso apertado com uma chave de cabo longo.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 3</span>
+        <h3>O torque e o ângulo da força</h3>
+        <p>Com F = 40 N e r = 0,25 m, variar θ de 0° a 180°, em passos de 15°, e ler o torque. Organizar os dados em uma tabela com as colunas "Ângulo, θ (°)", "Torque, τ (N·m)", "Seno do ângulo, sen θ" e "Razão, τ/(r·F)". Construir o gráfico τ × θ e descrever a sua forma: ele não é uma reta. Identificar o ângulo de torque máximo, o que acontece em 0° e 180°, e comparar pares de ângulos como 30° e 150°. Em seguida, construir o gráfico τ × sen θ e verificar se os pontos se alinham; obter o coeficiente angular e compará-lo com o produto r·F. Concluir qual é a expressão do torque em função de F, r e θ.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 4</span>
+        <h3>Síntese: prever e conferir, e duas leituras do mesmo torque</h3>
+        <p>Escolher três combinações de F, r e θ, por exemplo (30 N; 0,10 m; 50°), (45 N; 0,20 m; 120°) e (25 N; 0,30 m; 25°). Para cada uma, prever o torque pela expressão obtida no roteiro 3 e depois medi-lo no torquímetro. Calcular a diferença entre previsão e medida e comparar com a incerteza de leitura.</p>
+        <p>Em seguida, ligar "Componentes da força" e "Linha de ação e braço de alavanca" e, para as mesmas combinações, anotar F<sub>∥</sub>, F<sub>⊥</sub> e d. Calcular r·F<sub>⊥</sub> e d·F e compará-los com o torque medido. Explicar, com as setas da simulação, por que a componente paralela à chave não contribui para o torque, e o que as duas leituras têm em comum com a expressão r·F·sen θ.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Estratégias para resolução de problemas</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Estratégia 1</span>
+        <h3>Prever antes de medir</h3>
+        <p>Antes de mexer nos controles, pedir que os estudantes prevejam o que acontece com o ponteiro: "se eu dobrar F?", "se eu aplicar a força mais perto do eixo?", "em que ângulo o torque é máximo?", "existe algum ângulo em que a força, por grande que seja, não gira a chave?". Com θ = 0° e F grande, o ponteiro fica em zero, e a simulação pergunta o que essa direção tem de especial. Só depois ligar as ferramentas de análise para interpretar o resultado.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 2</span>
+        <h3>Só a componente perpendicular conta</h3>
+        <p>Decompor a força em relação à direção que liga o eixo ao ponto de aplicação: F<sub>∥</sub> tem linha de ação passando pelo eixo e não produz torque, e F<sub>⊥</sub> produz, com τ = r·F<sub>⊥</sub>. Essa leitura é a mais direta quando o problema dá as componentes da força, ou quando ela é decomposta ao longo e perpendicularmente ao cabo.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 3</span>
+        <h3>O braço de alavanca e a linha de ação</h3>
+        <p>Traçar a linha de ação da força e a perpendicular a ela a partir do eixo: a distância d entre o eixo e a linha é o braço de alavanca, e τ = d·F. Essa leitura é a mais direta quando é difícil decompor a força, e mostra que o torque depende da distância da linha de ação ao eixo, e não do ponto, sobre ela, em que a força é aplicada. Na simulação, isso se vê comparando combinações diferentes de r e θ que dão o mesmo d = r·sen θ: por exemplo, r = 0,10 m e θ = 90°, e r = 0,20 m e θ = 30°, com d = 0,10 m nos dois casos. Com o mesmo F, o torque lido é o mesmo, embora as linhas de ação sejam diferentes.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 4</span>
+        <h3>Escolher a leitura e conferir a ordem de grandeza</h3>
+        <p>As três formas, r·F·sen θ, r·F<sub>⊥</sub> e d·F, dão o mesmo resultado; o estudante escolhe a mais conveniente para os dados que tem. Em qualquer caso, vale conferir: como sen θ não passa de 1, o torque nunca supera r·F, e o ponteiro não pode marcar mais que esse valor. Pedir que a estimativa da ordem de grandeza seja feita antes do cálculo.</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Material didático de uso livre para fins educacionais — SimFis, Grupo de Pesquisa
+    Espaços e Recursos Alternativos de Ensino e Aprendizagem (CNPq), Departamento de
+    Física e Química, ICEI, PUC Minas.
+  </footer>
+</div>
+</body>
+</html>

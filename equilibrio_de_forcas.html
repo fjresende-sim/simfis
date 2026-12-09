@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decomposição de Forças e Equilíbrio</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --f1:#1565c0;   /* F1 — dinamômetro da direita */
+    --f2:#00897b;   /* F2 — dinamômetro da esquerda */
+    --f3:#c62828;   /* F3 — cabo vertical */
+    --warn:#b71c1c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  #cv{touch-action:none;cursor:default}
+  #cv:focus-visible{outline:3px solid #90caf9;outline-offset:2px}
+  .hint{font-size:.88rem;color:var(--muted);margin-top:8px}
+  .zooms{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .zoom .cap{font-size:.92rem;font-weight:600;margin-bottom:4px}
+  .zoom.d1 .cap{color:var(--f1)} .zoom.d2 .cap{color:var(--f2)}
+  .zoom canvas{border:1px solid var(--line)}
+  .zoom .spec{font-size:.85rem;color:var(--muted);margin-bottom:4px}
+  .zoom .cap2{font-size:.88rem;color:var(--muted);margin:10px 0 4px}
+  @media (max-width:640px){.zooms{grid-template-columns:1fr}}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 26px;align-items:end}
+  .ctrl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .ctrl .sub{font-size:.85rem;color:var(--muted);margin-top:2px}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .toggles{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles label.off{opacity:.45;cursor:default}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid var(--line);background:#f6f8fa;color:var(--muted);
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#eef2f6}
+  .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500;background:#ffebee;color:var(--warn)}
+  .status:empty{display:none}
+  table.val{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+  table.val th{text-align:right;font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px;color:var(--ink)}
+  table.val th:first-child,table.val td:first-child{text-align:left}
+  table.val td{text-align:right;border-bottom:1px solid var(--line);padding:6px 8px}
+  table.val tr.f1 td:first-child{color:var(--f1);font-weight:600}
+  table.val tr.f2 td:first-child{color:var(--f2);font-weight:600}
+  table.val tr.f3 td:first-child{color:var(--f3);font-weight:600}
+  table.val tr.soma td{font-weight:600;border-bottom:none}
+  .scroll{overflow-x:auto}
+  .peso{font-size:.92rem;color:var(--muted);margin-top:10px}
+  details.limites summary{cursor:pointer;font-weight:600;font-size:1.02rem}
+  details.limites ul{margin:10px 0 0 20px;color:var(--ink);line-height:1.6;font-size:.95rem}
+  details.limites li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Decomposição de forças e equilíbrio</h1>
+    <p>Painel de forças: dois dinamômetros inclinados sustentam, por cabos, um gancho com massas aferidas. Arraste os anéis dos dinamômetros pelo painel, posicione o transferidor e faça as leituras nas escalas.</p>
+  </header>
+
+  <div class="panel">
+    <canvas id="cv" width="1000" height="832" tabindex="0" aria-label="Painel de forças. Arraste os anéis dos dinamômetros ou o transferidor; com um deles selecionado, as setas do teclado fazem ajuste fino."></canvas>
+    <div class="hint">Arraste pelo anel na ponta de cada dinamômetro. O transferidor também pode ser arrastado; solto perto do nó P, ele se centraliza no nó. Depois de clicar em um anel ou no transferidor, as setas do teclado movem 1 mm (com Shift, 5 mm).</div>
+    <div class="zooms">
+      <div class="zoom d2">
+        <div class="cap">Dinamômetro 2 (esquerda)</div>
+        <div class="spec">Capacidade 2 N, menor divisão 0,02 N</div>
+        <canvas id="z2" width="480" height="120"></canvas>
+        <div class="cap2">Transferidor, onde o cabo 2 cruza a escala</div>
+        <canvas id="a2" width="480" height="130"></canvas>
+      </div>
+      <div class="zoom d1">
+        <div class="cap">Dinamômetro 1 (direita)</div>
+        <div class="spec">Capacidade 2 N, menor divisão 0,02 N</div>
+        <canvas id="z1" width="480" height="120"></canvas>
+        <div class="cap2">Transferidor, onde o cabo 1 cruza a escala</div>
+        <canvas id="a1" width="480" height="130"></canvas>
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="ctrl">
+        <label>Massas aferidas no gancho <b id="vn">3 × 50 g</b></label>
+        <input type="range" id="n" min="1" max="4" step="1" value="3">
+        <div class="sub">Gancho (porta-massas): 10 g</div>
+      </div>
+      <div class="ctrl"><button id="btnReset">↺ Reposicionar dinamômetros e transferidor</button></div>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="showForces"> Mostrar vetores de força em P (DCL)</label>
+      <label id="lblComp" class="off"><input type="checkbox" id="showComp" disabled> Mostrar componentes</label>
+      <label><input type="checkbox" id="showValues"> Mostrar valores do modelo</label>
+    </div>
+  </div>
+
+  <div class="panel" id="valPanel" hidden>
+    <div class="scroll">
+      <table class="val">
+        <thead><tr>
+          <th>Força</th><th>Módulo, F (N)</th><th>Ângulo com a horizontal, θ (°)</th>
+          <th>Componente x, F<sub>x</sub> (N)</th><th>Componente y, F<sub>y</sub> (N)</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="peso" id="peso"></div>
+  </div>
+
+  <div class="panel">
+    <details class="limites">
+      <summary>O modelo e seus limites</summary>
+      <ul>
+        <li>Cada dinamômetro é uma mola ideal: linear, sem atrito e sem massa, com capacidade de 2 N distribuída em 10 cm de escala (k = 20 N/m) e menor divisão de 0,02 N. Ele gira livremente em torno do pino em que está preso e se alinha sozinho ao próprio cabo. No painel real, com fixação magnética, é o estudante quem precisa alinhar o dinamômetro ao cabo.</li>
+        <li>Fica de fora um efeito real: com o dinamômetro inclinado, o peso da mola e do tubo graduado desloca ligeiramente a leitura em relação à calibração feita na vertical.</li>
+        <li>Os cabos são inextensíveis, sem massa e perfeitamente flexíveis; o ponto de junção P é tratado como partícula.</li>
+        <li>A simulação mostra apenas o estado de equilíbrio (obtido pelo mínimo da energia potencial das molas e do peso), sem a oscilação que ocorre até o sistema parar.</li>
+        <li>As leituras não têm ruído: a incerteza vem só da resolução das escalas (0,02 N nos dinamômetros, 1° no transferidor). Use g = 9,8 m/s².</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<script>
+/* ---------- Parâmetros físicos ---------- */
+const G = 9.8;
+const K = 20;              // N/m  (2 N em 10 cm)
+const F_MAX = 2.0;         // capacidade (N)
+const M_DISC = 0.050;      // kg, cada massa aferida
+const M_HOOK = 0.010;      // kg, gancho
+/* Geometria do dinamômetro, a partir do pino (m) */
+const L_RING = 0.012, L_TUBE = 0.150, R0 = 0.020, L_HK = 0.018;
+const L_CORD = 0.100;      // cabo do gancho do dinamômetro até P (gancho fica fora da escala do transferidor)
+const L_DYN = L_RING + L_TUBE + R0 + L_HK;   // comprimento sem carga
+const ELL = L_DYN + L_CORD;                  // distância pino–P com força nula
+/* Painel */
+const PW = 0.70, PH = 0.58;                  // m
+const R_PROT = 0.088, R_PROT_IN = 0.060;     // transferidor
+const HANG = 0.11;                           // cabo vertical até o gancho
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const MARG = 10, S = (cv.width - 2*MARG)/PW;  // px por metro
+const X = x => MARG + x*S, Y = y => MARG + (PH - y)*S;
+const $ = id => document.getElementById(id);
+const fmt = (v,d=2) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+const DEFAULTS = { A1:{x:0.655,y:0.435}, A2:{x:0.045,y:0.405}, C:{x:PW/2,y:PH/2} };
+let A1, A2, C, P = {x:PW/2, y:0.25};
+function reset(){
+  A1 = {...DEFAULTS.A1}; A2 = {...DEFAULTS.A2}; C = {...DEFAULTS.C};
+  P = {x:(A1.x+A2.x)/2, y:Math.min(A1.y,A2.y)-0.15};
+}
+reset();
+
+const weight = () => ( +$('n').value*M_DISC + M_HOOK ) * G;
+
+/* ---------- Equilíbrio: mínimo de U(P) ----------
+   U = Σ ½k·max(0, |P−Aᵢ| − ℓ)²  +  W·y_P      (convexa → mínimo único) */
+function energy(p, W){
+  let U = W*p.y, gx = 0, gy = W, hxx = 0, hxy = 0, hyy = 0;
+  for(const A of [A1, A2]){
+    const dx = p.x - A.x, dy = p.y - A.y, d = Math.hypot(dx, dy);
+    if(d > ELL && d > 1e-9){
+      const ux = dx/d, uy = dy/d, s = d - ELL, f = K*s;
+      U += 0.5*K*s*s; gx += f*ux; gy += f*uy;
+      const c = 1 - ELL/d;   // rigidez transversal relativa
+      hxx += K*(ux*ux + c*(1-ux*ux));
+      hxy += K*(ux*uy - c*ux*uy);
+      hyy += K*(uy*uy + c*(1-uy*uy));
+    }
+  }
+  return {U, gx, gy, hxx, hxy, hyy};
+}
+function solve(){
+  const W = weight();
+  for(let it = 0; it < 200; it++){
+    const e = energy(P, W);
+    const a = e.hxx + 1e-6, b = e.hxy, d = e.hyy + 1e-6, det = a*d - b*b;
+    let sx = -( d*e.gx - b*e.gy)/det, sy = -(-b*e.gx + a*e.gy)/det;
+    const len = Math.hypot(sx, sy);
+    if(len > 0.05){ sx *= 0.05/len; sy *= 0.05/len; }
+    const slope = e.gx*sx + e.gy*sy;
+    let t = 1, np;
+    for(let k = 0; k < 60; k++){
+      np = {x:P.x + t*sx, y:P.y + t*sy};
+      if(energy(np, W).U <= e.U + 1e-4*t*slope) break;
+      t *= 0.5;
+    }
+    P = np;
+    if(Math.hypot(t*sx, t*sy) < 1e-12) break;
+  }
+  const out = {W, dyn:[]};
+  for(const A of [A1, A2]){
+    const dx = A.x - P.x, dy = A.y - P.y, d = Math.hypot(dx, dy);
+    const F = d > ELL ? K*(d - ELL) : 0;
+    out.dyn.push({A, d, F, ux:dx/d, uy:dy/d, slack: d <= ELL + 1e-7});
+  }
+  return out;
+}
+
+/* ---------- Desenho ---------- */
+function drawPanel(){
+  ctx.fillStyle = '#e4e8ec';
+  roundRect(X(0), Y(PH), PW*S, PH*S, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(38,62,110,.55)'; ctx.lineWidth = 2;
+  const m = 0.035;
+  ctx.strokeRect(X(m), Y(PH-m), (PW-2*m)*S, (PH-2*m)*S);
+  ctx.beginPath();
+  const yT = PH - 0.12, yB = 0.10, xL = 0.15, xR = PW - 0.15;
+  ctx.moveTo(X(m), Y(yT)); ctx.lineTo(X(PW-m), Y(yT));
+  ctx.moveTo(X(m), Y(yB)); ctx.lineTo(X(PW-m), Y(yB));
+  ctx.moveTo(X(xL), Y(PH-m)); ctx.lineTo(X(xL), Y(m));
+  ctx.moveTo(X(xR), Y(PH-m)); ctx.lineTo(X(xR), Y(m));
+  ctx.stroke();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+function drawProtractor(){
+  const cx = X(C.x), cy = Y(C.y), R = R_PROT*S, Ri = R_PROT_IN*S;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2*Math.PI); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2*Math.PI); ctx.arc(cx, cy, Ri, 0, 2*Math.PI, true); ctx.fill();
+  ctx.strokeStyle = '#8795a1'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2*Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, Ri, 0, 2*Math.PI); ctx.stroke();
+  // graduação: ângulo a partir da horizontal (0 nas horizontais, 90 embaixo e em cima)
+  ctx.strokeStyle = '#1e2a36';
+  for(let a = 0; a < 360; a++){
+    const rad = a*Math.PI/180, sx = Math.sin(rad), sy = Math.cos(rad);
+    const len = a%10 === 0 ? 14 : (a%5 === 0 ? 10 : 6);
+    ctx.lineWidth = a%10 === 0 ? 1.4 : 0.8;
+    ctx.beginPath(); ctx.moveTo(cx + sx*R, cy + sy*R); ctx.lineTo(cx + sx*(R-len), cy + sy*(R-len)); ctx.stroke();
+    if(a%10 === 0){
+      let v = a % 180; if(v > 90) v = 180 - v; v = 90 - v;
+      const rl = R - 22;
+      ctx.save();
+      ctx.translate(cx + sx*rl, cy + sy*rl);
+      let rot = Math.atan2(sy, sx) + Math.PI/2;
+      if(Math.cos(rot) < -1e-6) rot += Math.PI;
+      ctx.rotate(rot);
+      ctx.fillStyle = '#1e2a36'; ctx.font = '10px "Segoe UI", Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(v), 0, 0);
+      ctx.restore();
+    }
+  }
+  // linhas de referência vertical e horizontal e centro
+  ctx.strokeStyle = 'rgba(30,42,54,.35)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - Ri); ctx.lineTo(cx, cy + Ri);
+  ctx.moveTo(cx - Ri, cy); ctx.lineTo(cx + Ri, cy);
+  ctx.stroke();
+  ctx.fillStyle = '#1e2a36';
+  ctx.beginPath(); ctx.arc(cx, cy, 2, 0, 2*Math.PI); ctx.fill();
+  if(sel === 'C'){
+    ctx.setLineDash([5,4]); ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, R + 5, 0, 2*Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+function drawHanger(W){
+  const x = X(P.x), y0 = Y(P.y), yh = Y(P.y - HANG);
+  ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, yh); ctx.stroke();
+  // gancho
+  ctx.strokeStyle = '#9a7b2f'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x, yh + 5, 5, -Math.PI/2, Math.PI*0.9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, yh + 10); ctx.lineTo(x, yh + 18); ctx.stroke();
+  // massas empilhadas
+  const n = +$('n').value, dw = 0.040*S, dh = 0.010*S;
+  let yy = yh + 18;
+  for(let i = 0; i < n; i++){
+    const gr = ctx.createLinearGradient(x - dw/2, 0, x + dw/2, 0);
+    gr.addColorStop(0, '#b8952f'); gr.addColorStop(.45, '#f0d27a'); gr.addColorStop(1, '#a8862a');
+    ctx.fillStyle = gr; ctx.strokeStyle = '#7d6420'; ctx.lineWidth = 1;
+    roundRect(x - dw/2, yy, dw, dh, 2); ctx.fill(); ctx.stroke();
+    yy += dh + 1;
+  }
+  ctx.fillStyle = '#7d6420';
+  ctx.fillRect(x - dw*0.6, yy, dw*1.2, 3);
+}
+
+function drawDyn(D, idx){
+  const A = D.A, ext = D.F/K;
+  const ang = Math.atan2(D.uy, -D.ux);           // direção pino → P, no canvas (u aponta de P para o pino)
+  ctx.save();
+  ctx.translate(X(A.x), Y(A.y)); ctx.rotate(ang);
+  const s = v => v*S;
+  const tw = s(0.019), rw = s(0.012);
+  const sMouth = L_RING + L_TUBE, sZero = sMouth + ext, sEnd = sZero + R0;
+  // haste graduada (visível a partir da boca do tubo)
+  ctx.fillStyle = '#fbfbfb'; ctx.strokeStyle = '#9aa5ae'; ctx.lineWidth = 1;
+  ctx.fillRect(s(sMouth) - 2, -rw/2, s(sEnd - sMouth) + 2, rw);
+  ctx.strokeRect(s(sMouth) - 2, -rw/2, s(sEnd - sMouth) + 2, rw);
+  // faixas azuis a cada 0,2 N (como na haste real) e traços a cada 0,1 N
+  for(let v = 0; v <= F_MAX + 1e-9; v += 0.1){
+    const sv = sZero - v/K;
+    if(sv < sMouth) continue;
+    const band = Math.round(v*10) % 4 < 2;
+    if(band && v + 0.1 <= F_MAX + 1e-9){
+      const s2 = Math.max(sMouth, sv - 0.1/K);
+      ctx.fillStyle = 'rgba(21,101,192,.55)';
+      ctx.fillRect(s(s2), -rw/2 + 1, s(sv - s2), rw - 2);
+    }
+  }
+  // tubo
+  const gr = ctx.createLinearGradient(0, -tw/2, 0, tw/2);
+  gr.addColorStop(0, '#5aa1e0'); gr.addColorStop(.45, '#1f72c4'); gr.addColorStop(1, '#155a9e');
+  ctx.fillStyle = gr;
+  roundRect(s(L_RING), -tw/2, s(L_TUBE), tw, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  ctx.fillRect(s(L_RING + L_TUBE*0.62), -tw/2, s(0.012), tw);
+  ctx.fillRect(s(L_RING + L_TUBE*0.62) + s(0.016), -tw/2, s(0.004), tw);
+  ctx.save();
+  ctx.translate(s(L_RING + L_TUBE*0.30), 0);
+  if(Math.cos(ang) < 0) ctx.rotate(Math.PI);
+  ctx.fillStyle = '#ffffff'; ctx.font = '600 12px "Segoe UI", Arial';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('2 N', 0, 1);
+  ctx.restore();
+  // anel e pino
+  ctx.strokeStyle = '#a88a3a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(s(0.004), 0, s(0.007), 0, 2*Math.PI); ctx.stroke();
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, 2*Math.PI); ctx.fill();
+  // gancho do dinamômetro
+  ctx.strokeStyle = '#a88a3a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(s(sEnd), 0); ctx.lineTo(s(sEnd + L_HK*0.6), 0);
+  ctx.arc(s(sEnd + L_HK*0.8), 0, s(L_HK*0.2), Math.PI, 0.2*Math.PI, true); ctx.stroke();
+  ctx.restore();
+
+  // cabo: do gancho até P
+  const hx = A.x - D.ux*(L_DYN + ext), hy = A.y - D.uy*(L_DYN + ext);
+  ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(X(hx), Y(hy));
+  if(D.slack){
+    const slackLen = ELL - D.d;
+    const mx = (hx + P.x)/2, my = (hy + P.y)/2 - Math.min(0.06, 0.8*Math.sqrt(slackLen*L_CORD));
+    ctx.quadraticCurveTo(X(mx), Y(my), X(P.x), Y(P.y));
+  } else ctx.lineTo(X(P.x), Y(P.y));
+  ctx.stroke();
+
+  if(sel === (idx === 0 ? 'A1' : 'A2')){
+    ctx.setLineDash([5,4]); ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(X(A.x), Y(A.y), 16, 0, 2*Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function arrow(x0, y0, x1, y1, color, width, dashed){
+  const L = Math.hypot(x1-x0, y1-y0); if(L < 4) return;
+  const ux = (x1-x0)/L, uy = (y1-y0)/L, h = 11;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+  if(dashed) ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux*h*0.8, y1 - uy*h*0.8); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux*h - uy*h*0.45, y1 - uy*h + ux*h*0.45);
+  ctx.lineTo(x1 - ux*h + uy*h*0.45, y1 - uy*h - ux*h*0.45);
+  ctx.closePath(); ctx.fill();
+}
+function vecLabel(txt, sub, x, y, color){
+  ctx.fillStyle = color; ctx.font = 'italic 600 17px "Cambria Math", Georgia, serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, x, y);
+  const w = ctx.measureText(txt).width;
+  ctx.font = '600 12px "Segoe UI", Arial';
+  ctx.fillText(sub, x + w/2 + 5, y + 6);
+  // seta sobre o símbolo
+  ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x - w/2, y - 12); ctx.lineTo(x + w/2 + 1, y - 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + w/2 + 1, y - 12); ctx.lineTo(x + w/2 - 3, y - 15);
+  ctx.moveTo(x + w/2 + 1, y - 12); ctx.lineTo(x + w/2 - 3, y - 9); ctx.stroke();
+}
+
+function drawDCL(r){
+  const px = X(P.x), py = Y(P.y);
+  const maxF = Math.max(r.W, r.dyn[0].F, r.dyn[1].F);
+  const sc = Math.min(95, 230/maxF);              // px por newton, escala única
+  const cols = ['#1565c0', '#00897b'], names = ['1', '2'];
+  const comp = $('showComp').checked;
+  if(comp){
+    ctx.strokeStyle = 'rgba(30,42,54,.45)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px - 240, py); ctx.lineTo(px + 240, py);
+    ctx.moveTo(px, py + 200); ctx.lineTo(px, py - 240); ctx.stroke();
+    ctx.fillStyle = 'rgba(30,42,54,.7)'; ctx.font = 'italic 16px "Cambria Math", Georgia, serif';
+    ctx.textAlign = 'left'; ctx.fillText('x', px + 244, py + 4);
+    ctx.fillText('y', px + 6, py - 244);
+  }
+  r.dyn.forEach((D, i) => {
+    if(D.F < 1e-4) return;
+    const ex = px + D.ux*D.F*sc, ey = py - D.uy*D.F*sc;
+    if(comp){
+      const fx = D.ux*D.F*sc;
+      arrow(px, py, px + fx, py, cols[i], 2, true);
+      arrow(px + fx, py, ex, ey, cols[i], 2, true);
+      ctx.fillStyle = cols[i]; ctx.font = '600 13px "Segoe UI", Arial'; ctx.textAlign = 'center';
+      ctx.fillText('F' + names[i] + 'x', px + fx/2, py + 18);
+      ctx.textAlign = fx > 0 ? 'left' : 'right';
+      ctx.fillText('F' + names[i] + 'y', px + fx + (fx > 0 ? 7 : -7), (py + ey)/2);
+    }
+    arrow(px, py, ex, ey, cols[i], 3.5);
+    // rótulo ao lado da ponta, do lado de cima da seta (longe das componentes)
+    let nx = -D.uy, ny = -D.ux;              // perpendicular no canvas
+    if(ny > 0){ nx = -nx; ny = -ny; }
+    vecLabel('F', names[i], ex + nx*26 - D.ux*10, ey + ny*26 + D.uy*10, cols[i]);
+  });
+  arrow(px, py, px, py + r.W*sc, '#c62828', 3.5);
+  vecLabel('F', '3', px + 44, py + r.W*sc - 6, '#c62828');
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(px, py, 4, 0, 2*Math.PI); ctx.fill();
+  ctx.font = 'italic 600 16px "Cambria Math", Georgia, serif'; ctx.textAlign = 'right';
+  ctx.fillText('P', px - 9, py + 16);
+}
+
+/* Visor ampliado da escala: boca do tubo fixa, haste corre para a direita */
+function drawZoom(cid, D, color){
+  const z = $(cid), c = z.getContext('2d'), W = z.width, H = z.height;
+  const Z = 8000;                    // px por metro (8 px/mm)
+  const xm = 190, cy = H/2 + 6;      // boca do tubo
+  const ext = D.F/K;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#f4f6f8'; c.fillRect(0, 0, W, H);
+  const rw = 40, tw = 62;
+  const xZero = xm + ext*Z, xEnd = xZero + R0*Z;
+  // haste
+  c.fillStyle = '#ffffff'; c.strokeStyle = '#9aa5ae'; c.lineWidth = 1;
+  c.fillRect(xm - 4, cy - rw/2, Math.min(W, xEnd) - xm + 4, rw);
+  c.strokeRect(xm - 4, cy - rw/2, Math.min(W, xEnd) - xm + 4, rw);
+  // graduação: 0,02 N (curto), 0,1 N (longo + número)
+  c.strokeStyle = '#1e2a36'; c.fillStyle = '#1e2a36';
+  for(let i = 0; i <= Math.round(F_MAX/0.02); i++){
+    const v = i*0.02, x = xZero - (v/K)*Z;
+    if(x < xm - 0.5 || x > W) continue;
+    const big = i%5 === 0;
+    c.lineWidth = big ? 1.6 : 1;
+    const L = big ? 18 : 10;
+    c.beginPath(); c.moveTo(x, cy + rw/2); c.lineTo(x, cy + rw/2 - L); c.stroke();
+    if(big){
+      c.font = '13px "Segoe UI", Arial'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      c.fillText(fmt(v, 1), x, cy - 3);
+    }
+  }
+  // tubo (cobre a parte da haste que está dentro)
+  const gr = c.createLinearGradient(0, cy - tw/2, 0, cy + tw/2);
+  gr.addColorStop(0, '#5aa1e0'); gr.addColorStop(.45, '#1f72c4'); gr.addColorStop(1, '#155a9e');
+  c.fillStyle = gr; c.fillRect(0, cy - tw/2, xm, tw);
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(xm - 3, cy - tw/2, 3, tw);
+  c.fillStyle = '#ffffff'; c.font = '600 15px "Segoe UI", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('2 N', xm/2, cy + 1);
+  // gancho à direita
+  if(xEnd < W - 10){
+    c.strokeStyle = '#a88a3a'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(xEnd, cy); c.lineTo(Math.min(W, xEnd + 40), cy); c.stroke();
+  }
+  c.fillStyle = color; c.font = '600 12px "Segoe UI", Arial'; c.textAlign = 'left'; c.textBaseline = 'top';
+  c.fillText('N', 8, 6);
+  if(D.F > F_MAX){
+    c.fillStyle = '#b71c1c'; c.textAlign = 'right';
+    c.fillText('além do fim da escala', W - 8, 6);
+  }
+}
+
+/* Visor ampliado do transferidor, na região onde o cabo cruza a borda da escala */
+function drawAngleZoom(cid, D){
+  const z = $(cid), c = z.getContext('2d'), W = z.width, H = z.height;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#e4e8ec'; c.fillRect(0, 0, W, H);
+  const fx = P.x - C.x, fy = P.y - C.y;
+  const b = fx*D.ux + fy*D.uy, disc = b*b - (fx*fx + fy*fy - R_PROT*R_PROT);
+  const t = disc >= 0 ? -b + Math.sqrt(disc) : -1;
+  if(t <= 0 || t > L_CORD + 0.2){
+    c.fillStyle = '#5c6b7a'; c.font = '14px "Segoe UI", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('O cabo não cruza a escala do transferidor.', W/2, H/2);
+    return;
+  }
+  const Q = {x:P.x + t*D.ux, y:P.y + t*D.uy};
+  const nx = (Q.x - C.x)/R_PROT, ny = (Q.y - C.y)/R_PROT, tx = ny, ty = -nx;
+  const Z = 12000, cx = W/2, cy = 30;
+  const V = w => [cx + Z*((w.x - Q.x)*tx + (w.y - Q.y)*ty), cy - Z*((w.x - Q.x)*nx + (w.y - Q.y)*ny)];
+  const at = (r, a) => ({x:C.x + r*Math.sin(a), y:C.y - r*Math.cos(a)});   // a: a partir da vertical para baixo
+  const aQ = Math.atan2(nx, -ny);
+  const span = 1.3*(W/2)/(Z*R_PROT);
+  // faixa branca da escala
+  c.fillStyle = '#ffffff'; c.strokeStyle = '#8795a1'; c.lineWidth = 1;
+  c.beginPath();
+  for(let k = 0; k <= 60; k++){ const p = V(at(R_PROT, aQ - span + 2*span*k/60)); k ? c.lineTo(...p) : c.moveTo(...p); }
+  for(let k = 60; k >= 0; k--){ const p = V(at(R_PROT_IN, aQ - span + 2*span*k/60)); c.lineTo(...p); }
+  c.closePath(); c.fill();
+  c.beginPath();
+  for(let k = 0; k <= 60; k++){ const p = V(at(R_PROT, aQ - span + 2*span*k/60)); k ? c.lineTo(...p) : c.moveTo(...p); }
+  c.stroke();
+  // traços de 1°, 5° e 10°, números a cada 5°
+  const deg = Math.round(aQ*180/Math.PI);
+  c.strokeStyle = '#1e2a36'; c.fillStyle = '#1e2a36';
+  for(let d = deg - 30; d <= deg + 30; d++){
+    const a = d*Math.PI/180, dm = ((d % 360) + 360) % 360;
+    const len = dm % 10 === 0 ? 0.0035 : (dm % 5 === 0 ? 0.0026 : 0.0017);
+    c.lineWidth = dm % 10 === 0 ? 1.8 : 1.1;
+    const p1 = V(at(R_PROT, a)), p2 = V(at(R_PROT - len, a));
+    c.beginPath(); c.moveTo(...p1); c.lineTo(...p2); c.stroke();
+    if(dm % 5 === 0){
+      let v = dm % 180; if(v > 90) v = 180 - v; v = 90 - v;
+      const pl = V(at(R_PROT - 0.0052, a));
+      c.font = (dm % 10 === 0 ? '600 15px' : '12px') + ' "Segoe UI", Arial';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(String(v), pl[0], pl[1]);
+    }
+  }
+  // cabo, de P até o gancho do dinamômetro
+  const p0 = V(P), p1 = V({x:P.x + L_CORD*D.ux, y:P.y + L_CORD*D.uy});
+  c.strokeStyle = '#2b2b2b'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(...p0); c.lineTo(...p1); c.stroke();
+}
+
+/* ---------- Ciclo principal ---------- */
+let sel = null;
+function render(){
+  const r = solve();
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  drawPanel();
+  drawProtractor();
+  drawHanger(r.W);
+  r.dyn.forEach((D, i) => drawDyn(D, i));
+  // anel de junção P
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(X(P.x), Y(P.y), 3, 0, 2*Math.PI); ctx.stroke();
+  if($('showForces').checked) drawDCL(r);
+  drawZoom('z1', r.dyn[0], '#1565c0');
+  drawZoom('z2', r.dyn[1], '#00897b');
+  drawAngleZoom('a1', r.dyn[0]);
+  drawAngleZoom('a2', r.dyn[1]);
+
+  const n = +$('n').value;
+  $('vn').textContent = n + ' × 50 g';
+
+  const msgs = [];
+  r.dyn.forEach((D, i) => {
+    if(D.F > F_MAX) msgs.push('⚠ A força no dinamômetro ' + (i+1) + ' ultrapassa a capacidade do instrumento (2 N). Um dinamômetro real chegaria ao batente e a leitura não valeria.');
+    if(D.slack) msgs.push('O cabo do dinamômetro ' + (i+1) + ' está frouxo: ele não exerce força sobre P.');
+  });
+  $('status').textContent = msgs.join(' ');
+
+  const lc = $('lblComp');
+  $('showComp').disabled = !$('showForces').checked;
+  lc.className = $('showForces').checked ? '' : 'off';
+
+  $('valPanel').hidden = !$('showValues').checked;
+  if($('showValues').checked){
+    const rows = [];
+    let sx = 0, sy = 0;
+    const z = v => Math.abs(v) < 5e-3 ? 0 : v;
+    const add = (cls, name, fx, fy) => {
+      const F = Math.hypot(fx, fy);
+      const th = F > 1e-9 ? Math.atan2(Math.abs(fy), Math.abs(fx))*180/Math.PI : 0;   // a partir da horizontal
+      sx += fx; sy += fy;
+      rows.push('<tr class="' + cls + '"><td>' + name + '</td><td>' + fmt(F, 2) + '</td><td>' + fmt(th, 0) +
+        '</td><td>' + fmt(z(fx), 2) + '</td><td>' + fmt(z(fy), 2) + '</td></tr>');
+    };
+    add('f1', 'F₁ (dinamômetro 1)', r.dyn[0].F*r.dyn[0].ux, r.dyn[0].F*r.dyn[0].uy);
+    add('f2', 'F₂ (dinamômetro 2)', r.dyn[1].F*r.dyn[1].ux, r.dyn[1].F*r.dyn[1].uy);
+    add('f3', 'F₃ (cabo vertical)', 0, -r.W);
+    rows.push('<tr class="soma"><td>Soma</td><td></td><td></td><td>' + fmt(z(sx), 2) + '</td><td>' + fmt(z(sy), 2) + '</td></tr>');
+    $('tbody').innerHTML = rows.join('');
+    $('peso').textContent = 'Eixos: x para a direita, y para cima. Valores arredondados ao centésimo de newton e ao grau, ' +
+      'compatíveis com a incerteza de leitura das escalas (±0,01 N e ±0,5°).';
+  }
+}
+
+/* ---------- Interação ---------- */
+function toWorld(ev){
+  const b = cv.getBoundingClientRect();
+  const cx = (ev.clientX - b.left)*cv.width/b.width, cy = (ev.clientY - b.top)*cv.height/b.height;
+  return {x:(cx - MARG)/S, y:PH - (cy - MARG)/S, px:cx, py:cy, k:cv.width/b.width};
+}
+function hit(w){
+  const dA = A => Math.hypot(X(A.x) - w.px, Y(A.y) - w.py);
+  const rh = Math.max(22, 20*w.k);          // ~20 px de tela, bom para o dedo
+  if(dA(A1) < rh) return 'A1';
+  if(dA(A2) < rh) return 'A2';
+  if(Math.hypot(w.x - C.x, w.y - C.y) < R_PROT) return 'C';
+  return null;
+}
+const clampPt = (p, m) => ({x:Math.max(m, Math.min(PW - m, p.x)), y:Math.max(m, Math.min(PH - m, p.y))});
+function moveSel(p){
+  if(sel === 'A1') A1 = clampPt(p, 0.015);
+  else if(sel === 'A2') A2 = clampPt(p, 0.015);
+  else if(sel === 'C') C = clampPt(p, 0.02);
+}
+let drag = null;
+cv.addEventListener('pointerdown', ev => {
+  const w = toWorld(ev), h = hit(w);
+  sel = h;
+  if(h){
+    const ref = h === 'A1' ? A1 : h === 'A2' ? A2 : C;
+    drag = {dx: ref.x - w.x, dy: ref.y - w.y};
+    cv.setPointerCapture(ev.pointerId);
+  }
+  render();
+});
+cv.addEventListener('pointermove', ev => {
+  const w = toWorld(ev);
+  if(drag && sel){ moveSel({x:w.x + drag.dx, y:w.y + drag.dy}); render(); }
+  else cv.style.cursor = hit(w) ? 'grab' : 'default';
+});
+const endDrag = () => {
+  if(drag && sel === 'C' && Math.hypot(C.x - P.x, C.y - P.y) < 0.006){ C = {x:P.x, y:P.y}; render(); }
+  drag = null;
+};
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('keydown', ev => {
+  if(!sel) return;
+  const st = ev.shiftKey ? 0.005 : 0.001;
+  const ref = sel === 'A1' ? A1 : sel === 'A2' ? A2 : C;
+  const d = {ArrowLeft:[-st,0], ArrowRight:[st,0], ArrowUp:[0,st], ArrowDown:[0,-st]}[ev.key];
+  if(!d) return;
+  ev.preventDefault();
+  moveSel({x:ref.x + d[0], y:ref.y + d[1]}); render();
+});
+
+$('n').addEventListener('input', render);
+['showForces','showComp','showValues'].forEach(id => $(id).addEventListener('change', render));
+$('btnReset').addEventListener('click', () => { reset(); sel = null; render(); });
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deslizar ou tombar</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --cv:#e65100;
+    --catr:#6a1b9a;
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1320px;margin:0 auto}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+  .lateral{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+  .lateral .panel{padding:14px 16px}
+  @media (max-width:920px){
+    .layout{grid-template-columns:1fr}
+    .lateral{position:static;max-height:none;overflow:visible}
+  }
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .panel h2{font-size:1.05rem;font-weight:600;margin-bottom:10px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  button.sec:hover{background:#eef1f4}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.98rem}
+  .playbar .t b{color:var(--ink)}
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .ctrl.viva label span::after{content:' ●';color:var(--cv);font-size:.72em;vertical-align:.12em}
+  .toggles{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);align-items:flex-start}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+  .chave{display:flex;align-items:center;gap:10px;font-size:.98rem;font-weight:600;
+    padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#f6f8fa;margin-bottom:14px;cursor:pointer}
+  .chave input{width:18px;height:18px;accent-color:#6a1b9a;cursor:pointer}
+  .cenarios{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .cenarios label{display:flex;align-items:center;gap:10px;font-size:.95rem;font-weight:600;
+    padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#f6f8fa;cursor:pointer}
+  .cenarios label:has(input:checked){border-color:#1565c0;background:#eef4fb;color:#1565c0}
+  .cenarios input{accent-color:#1565c0;width:16px;height:16px;cursor:pointer}
+  .cadeia{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+  .et{flex:1 1 100%;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .et .lbl{font-size:.88rem;color:var(--muted);line-height:1.35;margin-bottom:6px}
+  .et .lbl i{font-style:normal;font-family:"Cambria Math",Georgia,serif;color:var(--ink)}
+  .et .val{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;color:#33261c}
+  .status{margin-bottom:16px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500;line-height:1.5}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.rep{background:#ede7f6;color:#4a148c}
+  .status.tomba{background:#fff3e0;color:#bf360c}
+  .status.bad{background:#ffebee;color:var(--warn)}
+  sub{font-size:.70em;margin-left:-1px;letter-spacing:0;vertical-align:-.28em;line-height:0}
+  details.limites summary{cursor:pointer;font-weight:600;font-size:1.02rem}
+  details.limites ul{margin:10px 0 0 20px;line-height:1.6;font-size:.95rem}
+  details.limites li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Deslizar ou tombar</h1>
+    <p>Um bloco alto sobre uma superfície horizontal, puxado por uma força T ou sobre uma superfície acelerada: ele desliza ou tomba? Altere a força durante a execução e observe.</p>
+  </header>
+
+  <div class="layout">
+    <div class="principal">
+      <div class="panel">
+        <div class="playbar">
+          <button id="btnPlay">▶ Iniciar</button>
+          <button id="btnReset" class="sec">↺ Reiniciar</button>
+          <span class="t" id="tClock">v = <b>0,00 m/s</b> &nbsp;·&nbsp; a = <b>0,00 m/s²</b></span>
+        </div>
+        <canvas id="cvAnim" width="1000" height="560"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2 id="tituloGraf">Mapa de regimes</h2>
+        <canvas id="cvG" width="1000" height="330"></canvas>
+      </div>
+
+      <div class="status ok" id="status"></div>
+
+      <div class="panel">
+        <details class="limites">
+          <summary>O modelo e seus limites</summary>
+          <ul>
+            <li>O bloco é retangular e homogêneo, com o centro de massa no centro geométrico, de largura w (a distância entre os apoios) e altura h fixa, de 1,74 m, a do armário do problema. Sem atrito, ele está sobre rodas de massa e dimensões desprezíveis, que rolam sem atrito e mantêm a base do bloco 11 cm acima do chão (h e y são contados a partir do chão, e T não pode ser aplicada no vão sob a base). Sobre rodas, a normal se divide entre a roda da frente e a de trás, com N<sub>d</sub> + N<sub>t</sub> = m·g e torque equilibrado em torno do centro de massa; quando a normal de uma roda chega a zero, essa roda sai do chão e o bloco tomba em torno da outra; com atrito, a base segue o modelo clássico, com μ<sub>c</sub> ≤ μ<sub>e</sub>.</li>
+            <li>A força T é horizontal e aplicada em um ponto da face da frente, à altura y. A normal é a resultante das forças do chão e pode se deslocar ao longo da base, entre os apoios (±w/2). O bloco começa a tombar quando ela chega a um apoio: para a frente, se for o da frente, e para trás, se for o de trás.</li>
+            <li>Ao tombar, o bloco gira em torno do apoio que fica no chão. Sem atrito, esse apoio desliza livremente enquanto o bloco acelera; com atrito, ele fica preso se o atrito estático bastar e escorrega com atrito cinético se não bastar. O movimento termina quando o bloco fica deitado, e o impacto com o chão não é simulado.</li>
+            <li>No cenário da superfície acelerada, o movimento é calculado no referencial da plataforma, com uma força de inércia −m·a<sub>s</sub> no centro de massa; a velocidade e a aceleração mostradas são as do bloco em relação ao solo. A base sempre tem atrito. A plataforma tem 4,4 m de comprimento, com duas rodas; se o centro de massa do bloco passar da borda, a simulação para.</li>
+            <li>O mapa de regimes vale para a força (ou a aceleração) crescendo devagar a partir de zero; se ela variar bruscamente, a história pode mudar o resultado.</li>
+            <li>Não há resistência do ar, e g = 9,8 m/s². As setas do diagrama de forças têm comprimento proporcional ao módulo, reajustado para que a maior caiba na cena.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+
+    <aside class="lateral">
+      <div class="panel">
+        <div class="cenarios" role="radiogroup" aria-label="Cenário">
+          <label><input type="radio" name="cen" value="1" checked> Bloco puxado por uma força T</label>
+          <label><input type="radio" name="cen" value="2"> Superfície acelerada</label>
+        </div>
+        <label class="chave" id="lblAtrito"><input type="checkbox" id="atrito"> Base com atrito (sem rodas)</label>
+        <div class="controls">
+          <div class="ctrl">
+            <label><span>Massa do bloco m</span> <b id="vm">45 kg</b></label>
+            <input type="range" id="m" min="10" max="80" step="1" value="45">
+          </div>
+          <div class="ctrl">
+            <label><span>Largura do bloco w</span> <b id="vw">0,68 m</b></label>
+            <input type="range" id="w" min="0.3" max="1" step="0.01" value="0.68">
+          </div>
+          <div class="ctrl" id="ctrlY">
+            <label><span>Altura de aplicação de T, y</span> <b id="vy">0,87 m</b></label>
+            <input type="range" id="y" min="0" max="1.74" step="0.01" value="0.87">
+          </div>
+          <div class="ctrl viva" id="ctrlT">
+            <label><span>Força de tração T</span> <b id="vT">310 N</b></label>
+            <input type="range" id="T" min="0" max="500" step="1" value="310">
+          </div>
+          <div class="ctrl viva" id="ctrlA" hidden>
+            <label><span>Aceleração da superfície a<sub>s</sub></span> <b id="vA">4,0 m/s²</b></label>
+            <input type="range" id="A" min="0" max="10" step="0.1" value="4">
+          </div>
+          <div class="ctrl" id="ctrlUe" hidden>
+            <label><span>Coef. de atrito estático μ<sub>e</sub></span> <b id="vue">0,50</b></label>
+            <input type="range" id="ue" min="0" max="1" step="0.01" value="0.50">
+          </div>
+          <div class="ctrl" id="ctrlUc" hidden>
+            <label><span>Coef. de atrito cinético μ<sub>c</sub></span> <b id="vuc">0,40</b></label>
+            <input type="range" id="uc" min="0" max="0.5" step="0.01" value="0.40">
+          </div>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="showForces"> Vetores de força (DCL)</label>
+          <div class="speedrow">
+            <label for="speed">Velocidade da animação</label>
+            <select id="speed">
+              <option value="1">1×</option>
+              <option value="0.5" selected>½×</option>
+              <option value="0.25">¼×</option>
+              <option value="0.1">⅒×</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="painelRes">
+        <div class="cadeia">
+          <div class="et" id="et1"><div class="lbl" id="lbl1"></div><div class="val" id="r1">—</div></div>
+          <div class="et" id="et2"><div class="lbl" id="lbl2"></div><div class="val" id="r2">—</div></div>
+          <div class="et" id="et3"><div class="lbl" id="lbl3"></div><div class="val" id="r3">—</div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt  = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const zr   = (v,d) => Math.abs(v) < 0.5*Math.pow(10,-d) ? 0 : v;
+const fmtS = (v,d=1) => fmt(zr(v,d), d);
+
+const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
+const cvG = $('cvG'),   ctxG = cvG.getContext('2d');
+
+const G      = 9.8;
+const PPM    = 200;         // px por metro
+const FLOORY = 470;         // altura do chão na tela
+const CMX    = 500;         // posição horizontal do centro de massa na tela (a cena o acompanha)
+const DTS    = 0.15;        // s — intervalo entre as marcas do rastro
+const TMAXF  = 500;         // N — fundo de escala da força de tração
+const ASMAX  = 10;          // m/s² — fundo de escala da aceleração da superfície
+const VLIM   = 1e-9;
+const LP     = 4.4;         // m — comprimento da plataforma (cenário 2)
+const FOLGA  = 0.11;        // m — distância entre a base do bloco e o chão, quando há rodas
+
+const HH = 1.74;            // m — altura do bloco (a do armário do problema), fixa
+let cen = 1, M = 45, WW = 0.68, YA = 0.87, TF = 310, AS = 4, UE = 0.5, UC = 0.4, comAtrito = false;
+let PW = 0, FEMAX = 0, FC = 0;
+
+// estado
+let mode = 'trans';                 // 'trans' (sem rotação), 'tomb' (tombando) ou 'caiu' (deitado)
+let X = 0, V = 0, Xp = 0, Vp = 0;   // bloco em relação ao chão (ou à plataforma); plataforma em relação ao solo
+let sg = 1, phi = 0, phid = 0, Xu = 0, Xud = 0, ultimaAcel = 0, perdeuContato = false, saiu = false;
+let tSim = 0, playing = false, lastFrame = null, rastro = [], proxMarca = 0;
+
+const Fx = () => cen === 1 ? TF : -M*AS;                                   // força horizontal sobre o bloco (no referencial do chão)
+const atach = () => cen === 1 ? {ax: WW/2, ay: YA - HH/2} : {ax: 0, ay: 0};  // ponto de aplicação, relativo ao centro de massa
+
+// ---------- dinâmica de translação ----------
+// fx: componente horizontal da força de atrito (positiva para a frente)
+function dinamica(F0, vv){
+  if(Math.abs(vv) > VLIM){
+    const s = Math.sign(vv), fx = 0 - s*FC;
+    return {fx, a: (F0 + fx)/M, desliza: true, sentido: s};
+  }
+  if(Math.abs(F0) <= FEMAX + 1e-12) return {fx: 0 - F0, a: 0, desliza: false, sentido: 0};
+  const s = Math.sign(F0), fx = 0 - s*FC;
+  return {fx, a: (F0 + fx)/M, desliza: true, sentido: s};
+}
+// posição da normal em relação ao centro de massa (positiva para a frente): equilíbrio de torques em torno do centro de massa
+function estadoTrans(){
+  const F0 = Fx(), at = atach(), d = dinamica(F0, V);
+  const xN = (at.ay*F0 - (HH/2)*d.fx)/PW;
+  return {F0, d, xN};
+}
+
+// ---------- dinâmica do tombamento ----------
+// Referencial espelhado (u = sg·x), em que o tombamento é sempre "para a frente", em torno do apoio da frente.
+// φ é o ângulo de rotação; o apoio é o canto inferior da frente; a altura do centro de massa é vinculada ao canto no chão.
+function acelTomb(){
+  const cs = Math.cos(phi), sn = Math.sin(phi);
+  const Y = (WW/2)*sn + (HH/2)*cs, crx = (WW/2)*cs - (HH/2)*sn;
+  const at = atach();
+  const py  = -(sg*at.ax)*sn + at.ay*cs;           // altura do ponto de aplicação em relação ao centro de massa
+  const F   = sg*Fx();
+  const I = M*(WW*WW + HH*HH)/12, IP = M*(WW*WW + HH*HH)/3;
+  const vc = Xud - Y*phid;                          // velocidade horizontal do apoio
+  const mu = comAtrito ? UC : 0;
+  const escorrega = s => {
+    const q = crx - s*mu*Y;
+    const phidd = (F*py - M*q*(G - Y*phid*phid))/(I + M*q*crx);
+    const N = M*G + M*(crx*phidd - Y*phid*phid);
+    const fc = -s*mu*N;
+    return {phidd, Xdd: (F + fc)/M, N, fc, prende: false};
+  };
+  if(comAtrito && Math.abs(vc) < 1e-3){
+    const phidd = (F*(py + Y) - M*G*crx)/IP;       // apoio fixo: rotação em torno do canto
+    const Xdd = crx*phid*phid + Y*phidd;
+    const N = M*G + M*(crx*phidd - Y*phid*phid);
+    const fc = M*Xdd - F;
+    if(N > 0 && Math.abs(fc) <= UE*N) return {phidd, Xdd, N, fc, prende: true, Y};
+    return escorrega(fc === 0 ? 1 : -Math.sign(fc));
+  }
+  return escorrega(comAtrito ? (Math.sign(vc) || 1) : 1);
+}
+
+function iniciarTomb(s){
+  mode = 'tomb'; sg = s; phi = 0; phid = 0; Xu = s*X; Xud = s*V;
+}
+
+// ---------- integração ----------
+function passo(dt){
+  const h = 0.0005;
+  let restante = dt;
+  while(restante > 1e-12){
+    const dtp = Math.min(h, restante);
+    restante -= dtp;
+    if(mode === 'caiu') break;
+
+    if(mode === 'trans'){
+      const e = estadoTrans();
+      if(e.xN >  WW/2 + 1e-9){ iniciarTomb(1);  continue; }
+      if(e.xN < -WW/2 - 1e-9){ iniciarTomb(-1); continue; }
+      if(e.d.desliza || Math.abs(V) > VLIM){
+        let vn = V + e.d.a*dtp;
+        if(Math.abs(V) > VLIM && V*vn <= 0) vn = 0;
+        V = vn; X += V*dtp;
+        ultimaAcel = e.d.a;
+      } else ultimaAcel = 0;
+    } else {                                        // 'tomb'
+      const a = acelTomb();
+      if(a.N < 0){                                   // a normal se anulou: o apoio sairia do chão, e o modelo deixa de valer
+        perdeuContato = true; phi = Math.PI/2; phid = 0; X = sg*Xu; V = 0; mode = 'caiu'; break;
+      }
+      phid += a.phidd*dtp; phi += phid*dtp;
+      Xud  += a.Xdd*dtp;   Xu  += Xud*dtp;
+      if(a.prende){ const Y = (WW/2)*Math.sin(phi) + (HH/2)*Math.cos(phi); Xud = Y*phid; }
+      ultimaAcel = sg*a.Xdd;
+      if(phi <= 0 && phid <= 0){                    // voltou a apoiar: retoma a translação
+        phi = 0; phid = 0; X = sg*Xu; V = sg*Xud; mode = 'trans';
+      } else if(phi >= Math.PI/2){                  // ficou deitado
+        phi = Math.PI/2; phid = 0; X = sg*Xu; V = 0; mode = 'caiu';
+      }
+    }
+    if(cen === 2){
+      Vp += AS*dtp; Xp += Vp*dtp;
+      const xc = mode === 'trans' ? X : sg*Xu;
+      if(mode !== 'caiu' && Math.abs(xc) > LP/2){      // o centro de massa passou da borda da plataforma
+        if(mode === 'trans'){ sg = 1; Xu = X; phi = 0; phid = 0; }
+        saiu = true; mode = 'caiu'; V = 0;
+      }
+    }
+    tSim += dtp;
+  }
+  const Xcm = mode === 'trans' ? X : sg*Xu;
+  if(cen === 1){
+    while(tSim >= proxMarca - 1e-12){
+      rastro.push(Xcm); proxMarca += DTS;
+      if(rastro.length > 600) rastro.shift();
+    }
+  }
+}
+
+// ---------- texto com subíndice ----------
+function textoRico(ctx, partes, px, py, alin, fonte, fonteSub){
+  let larg = 0;
+  partes.forEach(p => { ctx.font = p.sub ? fonteSub : fonte; larg += ctx.measureText(p.t).width; });
+  let cx = alin === 'right' ? px - larg : (alin === 'center' ? px - larg/2 : px);
+  cx = Math.max(6, Math.min(ctx.canvas.width - 6 - larg, cx));
+  const anterior = ctx.textAlign;
+  ctx.textAlign = 'left';
+  partes.forEach(p => {
+    ctx.font = p.sub ? fonteSub : fonte;
+    ctx.fillText(p.t, cx, p.sub ? py + 3 : py);
+    cx += ctx.measureText(p.t).width;
+  });
+  ctx.textAlign = anterior;
+}
+
+// ---------- cena ----------
+function drawAnim(){
+  const W = cvA.width, H = cvA.height, ctx = ctxA;
+  ctx.clearRect(0,0,W,H);
+  const Xcm = mode === 'trans' ? X : sg*Xu;
+  const Ycm = mode === 'trans' ? HH/2 : (WW/2)*Math.sin(phi) + (HH/2)*Math.cos(phi);
+  const ang = mode === 'trans' ? 0 : sg*phi;              // ângulo de rotação na tela (horário positivo)
+  const cx = cen === 2 ? CMX + Xcm*PPM : CMX, cy = FLOORY - Ycm*PPM;   // cenário 2: a câmera acompanha a plataforma
+  const bw = WW*PPM, bh = HH*PPM;
+  const sx = xw => cen === 2 ? CMX + xw*PPM : CMX + (xw - Xcm)*PPM;   // posição no chão (ou na plataforma) → tela
+  const bodyToWorld = (bx, by) => ({x: cx + bx*Math.cos(ang) - by*Math.sin(ang), y: cy + bx*Math.sin(ang) + by*Math.cos(ang)});
+
+  // chão ou plataforma
+  ctx.lineCap = 'butt';
+  if(cen === 2){
+    const x0 = sx(-LP/2), x1 = sx(LP/2);
+    // duas rodas, sob a plataforma
+    [-1.7, 1.7].forEach(xr => {
+      const rx = sx(xr);
+      ctx.beginPath(); ctx.arc(rx, FLOORY + 30, 16, 0, 2*Math.PI); ctx.fillStyle = '#37474f'; ctx.fill();
+      ctx.beginPath(); ctx.arc(rx, FLOORY + 30, 5, 0, 2*Math.PI); ctx.fillStyle = '#cfd8dc'; ctx.fill();
+    });
+    // plataforma, com as bordas onde o bloco pode sair
+    ctx.fillStyle = '#eceff1'; ctx.strokeStyle = '#46545f'; ctx.lineWidth = 2.5;
+    ctx.fillRect(x0, FLOORY, x1 - x0, 24); ctx.strokeRect(x0, FLOORY, x1 - x0, 24);
+    // marca da posição inicial do bloco, fixa na plataforma
+    ctx.strokeStyle = '#1e2a36'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx(0), FLOORY - 14); ctx.lineTo(sx(0), FLOORY); ctx.stroke();
+    // estrada, fixa no solo: rola para trás conforme a plataforma avança
+    ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 4;
+    for(let k = Math.floor(Xp - 5); k <= Math.ceil(Xp + 5); k++){
+      const rx = CMX + (k*1.0 - Xp)*PPM;
+      if(rx < -60 || rx > W + 10) continue;
+      ctx.beginPath(); ctx.moveTo(rx, FLOORY + 62); ctx.lineTo(rx + 60, FLOORY + 62); ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = '#46545f'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(0, FLOORY); ctx.lineTo(W, FLOORY); ctx.stroke();
+    // rastro estroboscópico, fixo no chão, acima do bloco em pé
+    if(rastro.length > 1){
+      ctx.fillStyle = 'rgba(214,72,0,0.78)';
+      rastro.forEach(xr => {
+        const rx = sx(xr);
+        if(rx < -10 || rx > W + 10) return;
+        ctx.beginPath(); ctx.arc(rx, FLOORY - bh - 16, 3.4, 0, 2*Math.PI); ctx.fill();
+      });
+    }
+  }
+
+  // corpo
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(ang);
+  ctx.fillStyle = '#fbe0d0'; ctx.strokeStyle = '#c24300'; ctx.lineWidth = 3.5;
+  const folga = (!comAtrito && cen === 1) ? FOLGA*PPM : 0;    // com rodas, a base do bloco fica acima do chão
+  ctx.beginPath(); ctx.rect(-bw/2, -bh/2, bw, bh - folga); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(194,67,0,.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -bh/2 + 8); ctx.lineTo(0, bh/2 - folga - 8); ctx.stroke();
+  if(folga > 0){                                          // rodas nos cantos, presas à base por um suporte
+    [-1, 1].forEach(s => {
+      ctx.strokeStyle = '#37474f'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(s*bw/2, bh/2 - folga); ctx.lineTo(s*bw/2, bh/2 - 9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s*bw/2, bh/2 - 9, 9, 0, 2*Math.PI);
+      ctx.fillStyle = '#37474f'; ctx.fill(); ctx.strokeStyle = '#1e2a36'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(s*bw/2, bh/2 - 9, 3, 0, 2*Math.PI); ctx.fillStyle = '#cfd8dc'; ctx.fill();
+    });
+  }
+  ctx.strokeStyle = '#1e2a36'; ctx.lineWidth = 2;            // centro de massa
+  ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.stroke();
+  if(cen === 1){                                            // ponto de aplicação da força
+    ctx.beginPath(); ctx.arc(bw/2, (HH/2 - YA)*PPM, 5.5, 0, 2*Math.PI);
+    ctx.fillStyle = '#2e7d32'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  ctx.restore();
+
+  const seta = (x0, y0, dx, dy, cor, larg) => {
+    const L = Math.hypot(dx, dy);
+    if(L < 4) return null;
+    const a = Math.atan2(dy, dx), sz = 10;
+    ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = larg;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0+dx - sz*0.6*Math.cos(a), y0+dy - sz*0.6*Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0+dx, y0+dy);
+    ctx.lineTo(x0+dx - sz*Math.cos(a-0.42), y0+dy - sz*Math.sin(a-0.42));
+    ctx.lineTo(x0+dx - sz*Math.cos(a+0.42), y0+dy - sz*Math.sin(a+0.42));
+    ctx.closePath(); ctx.fill();
+    return {x: x0+dx, y: y0+dy, ux: dx/L, uy: dy/L};
+  };
+  const FT = '600 13px "Segoe UI", Arial', FS = '600 10px "Segoe UI", Arial';
+
+  // cenário 1: fio, em linha fina, indicando o sentido da tração
+  const pa = bodyToWorld(bw/2, (HH/2 - YA)*PPM);
+  if(cen === 1 && !$('showForces').checked) seta(pa.x, pa.y, 64, 0, '#2e7d32', 2.4);
+
+  // cenário 2: aceleração da superfície
+  if(cen === 2){
+    ctx.fillStyle = '#2e7d32';
+    const L = 20 + AS*10;
+    seta(40, FLOORY - 34, L, 0, '#2e7d32', 3.4);
+    textoRico(ctx, [{t:'a'},{t:'s',sub:true},{t:' = ' + fmt(AS,1) + ' m/s²  (plataforma)'}], 40, FLOORY - 50, 'left', '700 15px "Segoe UI", Arial', '700 11px "Segoe UI", Arial');
+  }
+
+  // DCL
+  if($('showForces').checked){
+    const tomb = mode !== 'trans';
+    const rodas = !comAtrito && cen === 1;
+    let Nx, Nf, fcx, Fxs = Fx(), xNc = 0;
+    if(!tomb){ const e = estadoTrans(); xNc = Math.max(-WW/2, Math.min(WW/2, e.xN)); Nx = cx + xNc*PPM; Nf = PW; fcx = e.d.fx; }
+    else { const a = acelTomb(); const cp = bodyToWorld(sg*bw/2, bh/2); Nx = cp.x; Nf = Math.max(a.N, 0); fcx = sg*a.fc; }
+    const basey = tomb ? bodyToWorld(sg*bw/2, bh/2).y : FLOORY;
+    const fmax = Math.max(PW, Math.abs(Fxs), 1e-6);
+    const K = 110/fmax;
+
+    // P, no centro de massa; N, na base, no ponto em que ela age
+    const tP = seta(cx, cy, 0, PW*K, '#6d4c41', 4);
+    let tN = null;
+    if(rodas && !tomb){
+      // sobre rodas, a normal se divide entre a roda da frente e a de trás: N_d + N_t = m·g, com o torque equilibrado
+      const Nd = PW*(0.5 + xNc/WW), Nt = PW*(0.5 - xNc/WW);
+      [[cx + bw/2, Nd, 'd', 'left'], [cx - bw/2, Nt, 't', 'right']].forEach(([wx, Nw, nome, al]) => {
+        const t = seta(wx, basey, 0, -Nw*K, '#1565c0', 3.4);
+        ctx.beginPath(); ctx.arc(wx, basey, 4.5, 0, 2*Math.PI); ctx.fillStyle = '#1565c0'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#1565c0';
+        const ly = t ? t.y - 2 : basey - 14;
+        textoRico(ctx, [{t:'N'},{t:nome,sub:true},{t:' = ' + fmt(Nw,0) + ' N'}], wx + (al === 'left' ? 12 : -12), ly, al, FT, FS);
+      });
+    } else {
+      tN = seta(Nx, basey, 0, -Nf*K, '#1565c0', 3);
+    }
+    if(tP){ ctx.fillStyle = '#6d4c41'; if(tomb) textoRico(ctx, [{t:'P = ' + fmt(PW,0) + ' N'}], tP.x + 10, tP.y + 14, 'left', FT, FS); else textoRico(ctx, [{t:'P = ' + fmt(PW,0) + ' N'}], tP.x, tP.y + 17, 'center', FT, FS); }
+    if(tN){ ctx.fillStyle = '#1565c0'; if(rodas) textoRico(ctx, [{t:'N'},{t:sg > 0 ? 'd' : 't',sub:true},{t:' = ' + fmt(Nf,0) + ' N'}], tN.x + (sg > 0 ? 12 : -12), tN.y - 2, sg > 0 ? 'left' : 'right', FT, FS); else if(tomb) textoRico(ctx, [{t:'N = ' + fmt(Nf,0) + ' N'}], tN.x - 10, tN.y - 2, 'right', FT, FS); else textoRico(ctx, [{t:'N = ' + fmt(Nf,0) + ' N'}], tN.x, tN.y - 9, 'center', FT, FS); }
+    if(!(rodas && !tomb)){
+      ctx.beginPath(); ctx.arc(Nx, basey, 4.5, 0, 2*Math.PI); ctx.fillStyle = '#1565c0'; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    // atrito, ao longo da base, a partir do canto para onde ele aponta (ao tombar, no apoio que fica no chão)
+    if(comAtrito && Math.abs(fcx) > 0.5){
+      const fx0 = tomb ? Nx : cx + Math.sign(fcx)*bw/2;     // no canto da base para onde a seta aponta: esquerdo no cenário 1, direito no cenário 2
+      const tf = seta(fx0, basey - 5, fcx*K, 0, '#6a1b9a', 3.4);
+      ctx.beginPath(); ctx.arc(fx0, basey, 4.5, 0, 2*Math.PI); ctx.fillStyle = '#6a1b9a'; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      if(tf){ ctx.fillStyle = '#6a1b9a'; textoRico(ctx, [{t:'f = ' + fmt(Math.abs(fcx),0) + ' N'}], tf.x + tf.ux*10, basey - 12, tf.ux > 0 ? 'left' : 'right', FT, FS); }
+    }
+    // força de tração, no ponto de aplicação
+    if(cen === 1 && Math.abs(Fxs) > 0.5){
+      const tT = seta(pa.x, pa.y, Fxs*K, 0, '#2e7d32', 4);
+      if(tT){ ctx.fillStyle = '#2e7d32'; textoRico(ctx, [{t:'T = ' + fmt(Fxs,0) + ' N'}], tT.x + 10, tT.y + 5, 'left', FT, FS); }
+    }
+    // eixos
+    ctx.strokeStyle = '#1e2a36'; ctx.fillStyle = '#1e2a36'; ctx.lineWidth = 2.2;
+    const ox = 70, oy = 110;
+    seta(ox, oy, 44, 0, '#1e2a36', 2.2); seta(ox, oy, 0, -44, '#1e2a36', 2.2);
+    ctx.font = 'italic 600 17px "Cambria Math", Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText('x', ox + 58, oy + 6); ctx.fillText('y', ox, oy - 54);
+    ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 2*Math.PI); ctx.fill();
+  }
+
+  // relógio
+  let vMostra, aMostra;
+  if(mode === 'trans'){ vMostra = V; aMostra = (Math.abs(V) > 1e-4 || estadoTrans().d.desliza) ? ultimaAcelTrans() : 0; }
+  else if(mode === 'tomb'){ vMostra = sg*Xud; aMostra = ultimaAcel; }
+  else { vMostra = 0; aMostra = 0; }
+  if(cen === 2){ vMostra += Vp; aMostra += AS; }
+  $('tClock').innerHTML = 'v = <b>' + fmtS(vMostra,2) + ' m/s</b> \u00A0·\u00A0 a = <b>' + fmtS(aMostra,2) + ' m/s²</b>';
+}
+function ultimaAcelTrans(){ const e = estadoTrans(); return e.d.a; }
+
+// ---------- mapa de regimes ----------
+function regime1(y, T){
+  if(!comAtrito){
+    if(T <= 0) return 'R';
+    const xn = T*(y - HH/2)/PW;
+    if(xn >= WW/2) return 'F';
+    if(xn <= -WW/2) return 'B';
+    return 'A';
+  }
+  const tipS = y > 0 ? PW*WW/(2*y) : Infinity;
+  if(T <= FEMAX) return T >= tipS ? 'F' : 'R';
+  if(tipS <= FEMAX) return 'F';
+  const xn = (T*(2*y - HH) + FC*HH)/(2*PW);
+  if(xn >= WW/2) return 'F';
+  if(xn <= -WW/2) return 'B';
+  return 'D';
+}
+function regime2(r, a){
+  if(r <= UE) return a >= G*r ? 'B' : 'R';
+  return a <= UE*G ? 'R' : 'D';
+}
+const COR = {R:'#eceff1', A:'#dcedc8', D:'#dcedc8', F:'#ffe0b2', B:'#e1bee7'};
+const GL = 74, GR = 24, GT = 40, GB = 84;
+const pwG = cvG.width - GL - GR, phG = cvG.height - GT - GB;
+const mapa = document.createElement('canvas'); mapa.width = pwG; mapa.height = phG;
+let mapaChave = '';
+function construirMapa(){
+  const chave = [cen, M, HH, WW, UE, UC, comAtrito].join('|');
+  if(chave === mapaChave) return;
+  mapaChave = chave;
+  const c = mapa.getContext('2d'), cel = 3;
+  const esc1 = cen === 1;
+  const xmin = esc1 ? 0 : 0.3, xmax = esc1 ? HH : 1.0, ymax = esc1 ? TMAXF : ASMAX;
+  for(let i = 0; i < pwG; i += cel){
+    for(let j = 0; j < phG; j += cel){
+      const xv = xmin + (i + cel/2)/pwG*(xmax - xmin);
+      const yv = ymax*(1 - (j + cel/2)/phG);
+      c.fillStyle = COR[esc1 ? regime1(xv, yv) : regime2(xv/HH, yv)];
+      c.fillRect(i, j, cel, cel);
+    }
+  }
+}
+function passoBom(r, n){
+  const b = r/n, p = Math.pow(10, Math.floor(Math.log10(b))), f = b/p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10)*p;
+}
+function marcasEixo(a, b, n){
+  const s = passoBom(b - a, n), out = [];
+  for(let t = Math.ceil(a/s - 1e-9)*s; t <= b + 1e-9; t += s) out.push(Math.round(t/s)*s);
+  return {t: out, dec: s >= 1 ? 0 : (s >= 0.1 ? 1 : 2)};
+}
+function drawGrafico(){
+  construirMapa();
+  const ctx = ctxG, W = cvG.width, H = cvG.height;
+  ctx.clearRect(0,0,W,H);
+  const esc1 = cen === 1;
+  const xmin = esc1 ? 0 : 0.3, xmax = esc1 ? HH : 1.0, ymax = esc1 ? TMAXF : ASMAX;
+  const X_ = t => GL + (t - xmin)/(xmax - xmin)*pwG;
+  const Y_ = v => GT + phG*(1 - v/ymax);
+  ctx.drawImage(mapa, GL, GT);
+
+  const tx = marcasEixo(xmin, xmax, 7), ty = marcasEixo(0, ymax, 5);
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2;
+  ty.t.forEach(v => { ctx.beginPath(); ctx.moveTo(GL, Y_(v)); ctx.lineTo(GL + pwG, Y_(v)); ctx.stroke(); });
+  tx.t.forEach(v => { ctx.beginPath(); ctx.moveTo(X_(v), GT); ctx.lineTo(X_(v), GT + phG); ctx.stroke(); });
+
+  ctx.strokeStyle = '#1e2a36'; ctx.fillStyle = '#1e2a36'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(GL, GT); ctx.lineTo(GL, GT + phG); ctx.lineTo(GL + pwG, GT + phG); ctx.stroke();
+  ctx.lineWidth = 2; ctx.font = '600 13.5px "Segoe UI", Arial';
+  ty.t.forEach(v => {
+    ctx.beginPath(); ctx.moveTo(GL - 7, Y_(v)); ctx.lineTo(GL, Y_(v)); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(fmtS(v, ty.dec), GL - 12, Y_(v) + 5);
+  });
+  tx.t.forEach(v => {
+    ctx.beginPath(); ctx.moveTo(X_(v), GT + phG); ctx.lineTo(X_(v), GT + phG + 7); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillText(fmtS(v, tx.dec), X_(v), GT + phG + 25);
+  });
+  ctx.font = '700 15px "Segoe UI", Arial'; ctx.textAlign = 'left';
+  ctx.fillText(esc1 ? 'Força de tração, T (N)' : 'Aceleração da plataforma, a  (m/s²)', GL - 6, 22);
+  if(!esc1){ // subíndice s
+    ctx.clearRect(GL - 6, 6, 400, 22);
+    textoRico(ctx, [{t:'Aceleração da plataforma, a'},{t:'s',sub:true},{t:' (m/s²)'}], GL - 6, 22, 'left', '700 15px "Segoe UI", Arial', '700 11px "Segoe UI", Arial');
+  }
+  ctx.textAlign = 'center';
+  ctx.fillText(esc1 ? 'Altura de aplicação da força, y (m)' : 'Largura do bloco, w (m)', GL + pwG/2, GT + phG + 48);
+
+  // marcador do estado atual
+  const mx = esc1 ? YA : WW, my = esc1 ? TF : AS;
+  const px = X_(Math.max(xmin, Math.min(xmax, mx))), py = Y_(Math.max(0, Math.min(ymax, my)));
+  ctx.setLineDash([4,4]); ctx.strokeStyle = '#5c6b7a'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(px, GT); ctx.lineTo(px, GT + phG); ctx.moveTo(GL, py); ctx.lineTo(GL + pwG, py); ctx.stroke();
+  ctx.setLineDash([]);
+  if(esc1 && !comAtrito && TF > 0){                     // alturas mínima e máxima para o valor atual de T
+    const d = M*G*WW/(2*TF);
+    [HH/2 - d, HH/2 + d].forEach(v => {
+      if(v > 0 && v < HH){ ctx.beginPath(); ctx.arc(X_(v), py, 5.5, 0, 2*Math.PI); ctx.fillStyle = '#1e2a36'; ctx.fill(); }
+    });
+  }
+  ctx.fillStyle = '#e65100'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(px, py, 8.5, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#bf360c'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(px, py, 10, 0, 2*Math.PI); ctx.stroke();
+
+  // legenda
+  const leg = esc1
+    ? (comAtrito ? [['R','repouso'],['D','desliza'],['F','tomba para a frente'],['B','tomba para trás']]
+                 : [['A','acelera, com as rodas no chão'],['F','tomba para a frente'],['B','tomba para trás']])
+    : [['R','acompanha a plataforma'],['D','desliza para trás'],['B','tomba para trás']];
+  ctx.font = '600 13px "Segoe UI", Arial'; ctx.textAlign = 'left';
+  let lx = GL;
+  leg.forEach(([k, tx_]) => {
+    ctx.fillStyle = COR[k]; ctx.fillRect(lx, H - 24, 18, 14);
+    ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 1; ctx.strokeRect(lx, H - 24, 18, 14);
+    ctx.fillStyle = '#1e2a36'; ctx.fillText(tx_, lx + 24, H - 12);
+    lx += 24 + ctx.measureText(tx_).width + 26;
+  });
+}
+
+// ---------- painéis e mensagens ----------
+function recompute(){
+  cen = +document.querySelector('input[name=cen]:checked').value;
+  M  = +$('m').value; WW = +$('w').value;
+  comAtrito = cen === 2 ? true : $('atrito').checked;
+  $('y').max = HH.toFixed(2);
+  $('y').min = (cen === 1 && !comAtrito) ? FOLGA.toFixed(2) : '0';
+  if(+$('y').value > HH) $('y').value = HH.toFixed(2);
+  if(+$('y').value < +$('y').min) $('y').value = $('y').min;
+  YA = +$('y').value; TF = +$('T').value; AS = +$('A').value;
+  UE = +$('ue').value;
+  $('uc').max = $('ue').value;
+  if(+$('uc').value > UE) $('uc').value = UE;
+  UC = +$('uc').value;
+  PW = M*G; FEMAX = comAtrito ? UE*PW : 0; FC = comAtrito ? UC*PW : 0;
+  updatePanels();
+  drawAll();
+}
+function reiniciar(){
+  mode = 'trans'; X = 0; V = 0; Xp = 0; Vp = 0; sg = 1; phi = 0; phid = 0; Xu = 0; Xud = 0; ultimaAcel = 0; perdeuContato = false; saiu = false;
+  tSim = 0; playing = false; lastFrame = null; rastro = []; proxMarca = 0;
+  $('btnPlay').textContent = '▶ Iniciar';
+  recompute();
+}
+
+function updatePanels(){
+  $('vm').textContent = fmt(M,0) + ' kg';
+  $('vw').textContent = fmt(WW,2) + ' m';
+  $('vy').textContent = fmt(YA,2) + ' m';
+  $('vT').textContent = fmt(TF,0) + ' N';
+  $('vA').innerHTML   = fmt(AS,1) + ' m/s²';
+  $('vue').textContent = fmt(UE,2);
+  $('vuc').textContent = fmt(UC,2);
+  $('ctrlY').hidden  = cen !== 1;
+  $('ctrlT').hidden  = cen !== 1;
+  $('ctrlA').hidden  = cen !== 2;
+  $('lblAtrito').hidden = cen === 2;
+  $('ctrlUe').hidden = !comAtrito;
+  $('ctrlUc').hidden = !comAtrito;
+  $('tituloGraf').innerHTML = cen === 1
+    ? 'Mapa de regimes: altura de aplicação × força'
+    : 'Mapa de regimes: largura do bloco × aceleração da plataforma';
+
+  // caixas de resultado
+  const L1 = $('lbl1'), L2 = $('lbl2'), L3 = $('lbl3');
+  $('et3').hidden = false;
+  if(cen === 1 && !comAtrito){
+    const dd = TF > 0 ? M*G*WW/(2*TF) : Infinity;
+    const ymin = HH/2 - dd, ymax = HH/2 + dd;
+    L1.innerHTML = 'Altura mínima para não tombar, com o T atual<br><i>y<sub>mín</sub> = h/2 − m·g·w/(2T)</i>';
+    $('r1').textContent = TF <= 0 ? '—' : (ymin <= 0 ? 'não tomba para trás' : fmt(ymin*100,1) + ' cm');
+    L2.innerHTML = 'Altura máxima para não tombar, com o T atual<br><i>y<sub>máx</sub> = h/2 + m·g·w/(2T)</i>';
+    $('r2').textContent = TF <= 0 ? '—' : (ymax >= HH ? 'não tomba para a frente' : fmt(ymax*100,1) + ' cm');
+    L3.innerHTML = 'Aceleração, se o bloco não tombar<br><i>a = T/m</i>';
+    $('r3').innerHTML = fmt(TF/M,2) + ' m/s²';
+  } else if(cen === 1){
+    L1.innerHTML = 'Limiar de deslizamento<br><i>T = μ<sub>e</sub>·m·g</i>';
+    $('r1').textContent = fmt(UE*PW,0) + ' N';
+    L2.innerHTML = 'Limiar de tombamento, a partir do repouso, com o y atual<br><i>T = m·g·w/(2y)</i>';
+    $('r2').textContent = YA > 0 ? fmt(PW*WW/(2*YA),0) + ' N' : '—';
+    L3.innerHTML = 'Altura crítica: abaixo dela o bloco desliza primeiro, acima dela tomba primeiro<br><i>y<sub>c</sub> = w/(2μ<sub>e</sub>)</i>';
+    $('r3').textContent = UE > 0 ? (WW/(2*UE) >= HH ? 'maior que h: desliza primeiro' : fmt(WW/(2*UE)*100,1) + ' cm') : 'desliza primeiro';
+  } else {
+    L1.innerHTML = 'Aceleração para o bloco deslizar<br><i>a<sub>s</sub> = μ<sub>e</sub>·g</i>';
+    $('r1').innerHTML = fmt(UE*G,2) + ' m/s²';
+    L2.innerHTML = 'Aceleração para o bloco tombar para trás<br><i>a<sub>s</sub> = g·w/h</i>';
+    $('r2').innerHTML = fmt(G*WW/HH,2) + ' m/s²';
+    $('et3').hidden = true;
+  }
+  mensagem();
+}
+
+function mensagem(){
+  const st = $('status');
+  const lado = sg > 0 ? 'a frente' : 'trás';
+  if(mode === 'caiu' && saiu){
+    st.className = 'status bad';
+    st.innerHTML = '✗ O bloco saiu da plataforma: o seu centro de massa passou da borda de ' + (Xu < 0 ? 'trás' : 'frente') + '. A simulação para aqui; reinicie para tentar de novo.';
+    return;
+  }
+  if(mode === 'caiu' && perdeuContato){
+    st.className = 'status bad';
+    st.innerHTML = '✗ O bloco tombou para ' + lado + ', e tão depressa que o apoio perdeu o contato com o chão: a normal se anulou, porque a aceleração é muito maior que g para essa altura de aplicação. O modelo de rotação em torno do apoio deixa de valer a partir daí, e a simulação mostra o bloco já deitado. Reinicie para tentar de novo.';
+    return;
+  }
+  if(mode === 'caiu'){
+    st.className = 'status bad';
+    st.innerHTML = '✗ O bloco tombou para ' + lado + '. A normal chegou ao apoio ' + (sg > 0 ? 'da frente' : 'de trás') + ' e, a partir daí, o torque em torno dele ' + (cen === 1 ? 'da força T' : 'da força de inércia') + ' superou o do peso. Reinicie para tentar de novo.';
+    return;
+  }
+  if(mode === 'tomb'){
+    st.className = 'status tomba';
+    st.innerHTML = '↷ Tombando para ' + lado + ': a normal chegou ao apoio ' + (sg > 0 ? 'da frente' : 'de trás') + ' e o bloco gira em torno dele. Se a força diminuir antes de o centro de massa passar pela vertical do apoio, o bloco ainda pode voltar.';
+    return;
+  }
+  const e = estadoTrans(), d = e.d;
+  const xNcm = Math.abs(e.xN)*100, folga = (WW/2 - Math.abs(e.xN))*100;
+  const posN = e.xN > 0.0005 ? fmt(xNcm,1) + ' cm à frente do centro' : (e.xN < -0.0005 ? fmt(xNcm,1) + ' cm atrás do centro' : 'no centro da base');
+  const rodasMsg = !comAtrito && cen === 1;
+  const xc = Math.max(-WW/2, Math.min(WW/2, e.xN));
+  const nd = PW*(0.5 + xc/WW), nt = PW*(0.5 - xc/WW);
+  if(rodasMsg && Math.abs(e.xN) >= WW/2){
+    st.className = 'status tomba';
+    const roda = e.xN > 0 ? 'de trás' : 'da frente';
+    st.innerHTML = '⚠ Com esses valores a roda ' + roda + ' teria de puxar o bloco para baixo (normal negativa), o que é impossível: ao iniciar, ela sai do chão e o bloco tomba para ' + (e.xN > 0 ? 'a frente' : 'trás') + '. No diagrama, toda a normal fica na roda ' + (e.xN > 0 ? 'da frente' : 'de trás') + '.';
+    return;
+  }
+  if(Math.abs(e.xN) >= WW/2){
+    st.className = 'status tomba';
+    st.innerHTML = '⚠ Com esses valores o bloco não consegue ficar apoiado: para equilibrar o torque, a normal teria de agir a ' + fmt(xNcm,1) + ' cm do centro, além do apoio (±' + fmt(WW/2*100,1) + ' cm). Ao iniciar, ele tomba para ' + (e.xN > 0 ? 'a frente' : 'trás') + '. No diagrama, a normal é desenhada no apoio.';
+    return;
+  }
+  const margem = ' Faltam ' + fmt(folga,1) + ' cm para ela chegar ao apoio (±' + fmt(WW/2*100,1) + ' cm) e o bloco tombar.';
+  if(cen === 1 && !comAtrito){
+    if(TF <= 0 && Math.abs(V) < 1e-6){
+      st.className = 'status rep'; st.innerHTML = '○ Sem força, o bloco fica parado, e cada roda suporta metade do peso (' + fmt(PW/2,0) + ' N).';
+    } else {
+      st.className = 'status ok';
+      st.innerHTML = '✓ Sem atrito, o bloco acelera com a = T/m = ' + fmt(TF/M,2) + ' m/s². As rodas dividem o peso: a da frente suporta N<sub>d</sub> = ' + fmt(nd,0) + ' N e a de trás, N<sub>t</sub> = ' + fmt(nt,0) + ' N. A roda ' + (nt <= nd ? 'de trás' : 'da frente') + ' é a mais perto de sair do chão, com ' + fmt(Math.min(nd,nt),0) + ' N: se a normal nela chegar a zero, o bloco tomba.';
+    }
+  } else if(cen === 1){
+    if(!d.desliza){
+      st.className = 'status rep';
+      st.innerHTML = '○ Em repouso: T = ' + fmt(TF,0) + ' N não supera μ<sub>e</sub>·m·g = ' + fmt(FEMAX,0) + ' N, e o atrito estático o equilibra. A normal age ' + posN + '.' + margem;
+    } else {
+      st.className = 'status ok';
+      st.innerHTML = '✓ Deslizando, com atrito cinético μ<sub>c</sub>·m·g = ' + fmt(FC,0) + ' N e a = (T − μ<sub>c</sub>·m·g)/m = ' + fmt(d.a,2) + ' m/s². A normal age ' + posN + '.' + margem;
+    }
+  } else {
+    if(!d.desliza){
+      st.className = 'status rep';
+      st.innerHTML = '○ O bloco acompanha a plataforma: o atrito estático o acelera com a<sub>s</sub> = ' + fmt(AS,1) + ' m/s² e vale m·a<sub>s</sub> = ' + fmt(M*AS,0) + ' N (máximo: ' + fmt(FEMAX,0) + ' N). A normal age ' + posN + '.' + margem;
+    } else {
+      st.className = 'status ok';
+      st.innerHTML = '✓ O bloco desliza para trás em relação à plataforma. O atrito cinético μ<sub>c</sub>·m·g = ' + fmt(FC,0) + ' N o acelera com μ<sub>c</sub>·g = ' + fmt(UC*G,2) + ' m/s² em relação ao solo. A normal age ' + posN + '.' + margem;
+    }
+  }
+}
+
+function drawAll(){ drawAnim(); drawGrafico(); }
+
+// ---------- animação ----------
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame === null) lastFrame = ts;
+  const dtReal = Math.min((ts - lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  passo(dtReal*(+$('speed').value));
+  updatePanels();
+  drawAll();
+  if(playing) requestAnimationFrame(frame);
+}
+$('btnPlay').addEventListener('click', () => {
+  if(playing){ playing = false; $('btnPlay').textContent = '▶ Continuar'; }
+  else { playing = true; lastFrame = null; $('btnPlay').textContent = '⏸ Pausar'; requestAnimationFrame(frame); }
+});
+$('btnReset').addEventListener('click', reiniciar);
+['T','A'].forEach(id => $(id).addEventListener('input', recompute));
+['m','w','y','ue','uc'].forEach(id => $(id).addEventListener('input', reiniciar));
+$('atrito').addEventListener('change', reiniciar);
+document.querySelectorAll('input[name=cen]').forEach(r => r.addEventListener('change', reiniciar));
+$('showForces').addEventListener('change', () => { updatePanels(); drawAll(); });
+
+reiniciar();
+</script>
+</body>
+</html>

@@ -77,7 +77,8 @@
     <summary>Descrição da simulação</summary>
     <div class="conteudo">
       <h4>O que a simulação apresenta</h4>
-      <p>Um corredor percorre uma pista de 100 m, com posição inicial x₀, velocidade inicial v₀ e aceleração a definidas pelo usuário e <b>constantes durante toda a execução</b>. O rastro estroboscópico — pontos marcados em intervalos de tempo iguais — é a principal representação do movimento: pontos igualmente espaçados indicam velocidade constante (MRU); espaçamento crescente indica movimento acelerado (MRUV). O sistema de coordenadas, atrás de um toggle, mostra o eixo x graduado de 10 em 10 m, como as marcas de uma pista de atletismo. Os gráficos de posição x(t) e velocidade v(t) acompanham o movimento, com o valor inicial de cada grandeza indicado sobre a curva, e três cartões apresentam o tempo até a chegada, a velocidade ao cruzar a linha e a velocidade média no percurso.</p>
+      <p>Um corredor percorre uma pista de 100 m, partindo sempre da marca zero, com velocidade inicial v₀ e aceleração a definidas pelo usuário e <b>constantes durante toda a execução</b>. O rastro estroboscópico — pontos marcados em intervalos de tempo iguais — é a principal representação do movimento: pontos igualmente espaçados indicam velocidade constante (MRU); espaçamento crescente indica movimento acelerado (MRUV). O sistema de coordenadas, atrás de um toggle, mostra o eixo x graduado de 10 em 10 m, como as marcas de uma pista de atletismo. Os gráficos de posição x(t) e velocidade v(t) registram <b>medidas</b>: pontos anotados a cada marca de 10 m, como fariam sensores na pista.</p>
+      <p>A simulação tem uma etapa de <b>modelagem</b>. Terminada a corrida, três cartões apresentam o tempo até a chegada, a velocidade ao cruzar a linha e a velocidade média. O estudante pode então escolher um modelo — MRU ou MRUV —, que é ajustado por mínimos quadrados às onze medidas e traçado sobre os pontos, com a equação obtida exibida no próprio gráfico. Duas decisões de projeto são deliberadas: os cartões de resultado e o modelo <b>só aparecem depois que a corrida termina</b> — não se ajusta um modelo a uma série incompleta —, e as equações teóricas do movimento não são exibidas, para que a adequação do modelo seja julgada pelo encaixe da curva sobre os pontos, e não por comparação com um gabarito.</p>
 
       <h4>Modelo físico</h4>
       <p>A simulação usa as funções horárias da cinemática, sem integração numérica:</p>
@@ -87,10 +88,10 @@
       <h4>Parâmetros da simulação</h4>
       <table class="tab">
         <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
-        <tr><td>Posição inicial x₀</td><td>0 a 90 m</td><td>posição na pista no instante t = 0</td></tr>
         <tr><td>Velocidade inicial v₀</td><td>0 a 12,5 m/s</td><td>caminhada ≈ 1,5; corrida ≈ 5 a 8; velocista ≈ 12</td></tr>
         <tr><td>Aceleração a</td><td>0 a 5,0 m/s²</td><td>a = 0 corresponde ao MRU</td></tr>
-        <tr><td>Comprimento da pista</td><td>100 m</td><td>marcas a cada 10 m</td></tr>
+        <tr><td>Comprimento da pista</td><td>100 m</td><td>partida na marca zero; medidas a cada 10 m</td></tr>
+        <tr><td>Modelos disponíveis</td><td>MRU, MRUV</td><td>ajustados às 11 medidas por mínimos quadrados</td></tr>
       </table>
 
       <h4>Hipóteses e limitações</h4>
@@ -114,6 +115,11 @@
       </div>
       <div class="atv">
         <span class="tag">Roteiro 3</span>
+        <h3>Ajustando um modelo às medidas</h3>
+        <p>Configurar um movimento acelerado (v₀ = 0, a = 1,0 m/s²) e deixar a corrida terminar. Ajustar primeiro o modelo MRU e observar a reta atravessando os pontos: a equação obtida indica velocidade constante, mas as medidas a desmentem visivelmente. Trocar para MRUV e verificar que a curva passa por todos os pontos, recuperando v₀ = 0 e a = 1,0 m/s². Discutir: o que no gráfico permite rejeitar o primeiro modelo, sem recorrer a nenhuma fórmula?</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 4</span>
         <h3>Reconhecendo o modelo pelo rastro e pelos gráficos</h3>
         <p>Sem olhar os controles, o estudante recebe capturas da cena (rastro estroboscópico) e dos gráficos e deve identificar se o movimento é MRU ou MRUV e estimar v₀ e a. Em seguida, reproduz a configuração na simulação para conferir. Variar um único parâmetro por vez ajuda a isolar o efeito de cada um.</p>
       </div>
@@ -126,7 +132,7 @@
       <div class="atv">
         <span class="tag">Estratégia 1</span>
         <h3>Prever — observar — explicar</h3>
-        <p>Antes de executar, o estudante calcula no papel o tempo de percurso para uma configuração proposta (por exemplo, x₀ = 0, v₀ = 8,0 m/s e a = 0; depois v₀ = 0 e a = 2,0 m/s²), registra a previsão e só então simula, comparando os valores e explicando as diferenças.</p>
+        <p>Antes de executar, o estudante calcula no papel o tempo de percurso para uma configuração proposta (por exemplo, v₀ = 8,0 m/s e a = 0; depois v₀ = 0 e a = 2,0 m/s²), registra a previsão e só então simula, comparando os valores e explicando as diferenças.</p>
       </div>
       <div class="atv">
         <span class="tag">Estratégia 2</span>

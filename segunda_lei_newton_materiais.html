@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leis de Newton — Materiais Didáticos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --mec:#e65100; --azul:#1565c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:18px}
+  .crumbs{font-size:.92rem;margin-bottom:10px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--mec);text-decoration:underline}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:.98rem;margin-top:4px}
+  header .abrir{display:inline-block;margin-top:12px;font-size:.95rem;font-weight:600;
+    color:var(--mec);text-decoration:none;border:1px solid var(--mec);
+    border-radius:7px;padding:7px 16px;background:#fff7f2}
+  header .abrir:hover{background:#ffefe4}
+
+  details.topico{background:var(--paper);border:1px solid var(--line);
+    border-left:4px solid var(--mec);border-radius:10px;margin-bottom:14px}
+  details.topico summary{
+    cursor:pointer;padding:16px 20px;font-size:1.12rem;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:12px;user-select:none;
+  }
+  details.topico summary::-webkit-details-marker{display:none}
+  details.topico summary::before{content:'▸';color:var(--mec);font-size:1rem;
+    transition:transform .15s ease}
+  details.topico[open] summary::before{transform:rotate(90deg)}
+  details.topico summary:hover{background:#fff7f2;border-radius:10px}
+  details.topico .conteudo{padding:2px 24px 20px}
+  .conteudo p{color:var(--ink);line-height:1.65;margin-bottom:10px}
+  .conteudo p.obs{color:var(--muted);font-size:.95rem}
+  .conteudo .eqp{font-family:"Cambria Math",Georgia,serif;font-size:1.05rem;
+    text-align:center;color:var(--ink);margin:10px 0 12px;line-height:1.8}
+  .conteudo table.tab{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:.94rem}
+  .conteudo table.tab th{text-align:left;font-weight:600;color:var(--ink);
+    border-bottom:2px solid var(--mec);padding:6px 8px}
+  .conteudo table.tab td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--ink)}
+  .conteudo table.tab td:last-child{color:var(--muted);font-size:.92rem}
+  .conteudo h4{font-size:1.0rem;font-weight:600;margin:14px 0 6px}
+
+  .atv{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px}
+  .atv h3{font-size:1.0rem;font-weight:600;margin-bottom:6px}
+  .atv p{font-size:.96rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+  .atv p:last-child{margin-bottom:0}
+  .atv .tag{display:inline-block;font-size:.8rem;font-weight:600;color:var(--azul);
+    background:#eef4fb;border-radius:5px;padding:2px 8px;margin-bottom:8px}
+  footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    details.topico summary::before{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumbs"><a href="index.html">← Voltar ao catálogo SimFis</a></div>
+    <h1>Leis de Newton — Materiais didáticos</h1>
+    <p class="sub">Clique em um tópico para abrir a descrição da simulação, os roteiros de experimentos simulados e as estratégias de uso em resolução de problemas.</p>
+    <a class="abrir" href="segunda_lei_newton.html">Abrir simulação →</a>
+  </header>
+
+  <details class="topico">
+    <summary>Descrição da simulação</summary>
+    <div class="conteudo">
+      <h4>O que a simulação apresenta</h4>
+      <p>Um bloco de massa m sobre uma superfície horizontal é puxado por uma força T, horizontal e constante. Uma chave liga e desliga o atrito da superfície; ligada, ela faz aparecer os controles dos coeficientes estático e cinético, a força de atrito na cadeia de cálculo e o gráfico de f em função de T.</p>
+      <p>O foco é o <b>uso</b> da segunda lei. A simulação não pede medidas nem ajustes: ela expõe a cadeia de raciocínio que leva da força aplicada até a aceleração, passo a passo, com todos os valores atualizando ao vivo enquanto os controles se movem. A aceleração é apresentada como o que de fato é — a consequência da força resultante sobre a massa.</p>
+      <p>A força aplicada pode ser <b>alterada durante a execução</b>: o movimento é integrado passo a passo, e não calculado de antemão, de modo que o bloco responde imediatamente a qualquer mudança em T. O controle correspondente está marcado com ●. Essa possibilidade abre o uso da simulação para a primeira lei, tratado adiante.</p>
+
+      <h4>A cadeia de cálculo</h4>
+      <p>A tela mostra apenas as leituras vivas — normal, limiar, atrito e resultante —, sem numeração. A ordem em que elas devem ser obtidas fica registrada aqui, e é o percurso que o estudante deve aprender a fazer sozinho:</p>
+      <table class="tab">
+        <tr><th>Passo</th><th>Grandeza</th><th>De onde vem</th></tr>
+        <tr><td>1</td><td>N = m·g</td><td>equilíbrio na vertical</td></tr>
+        <tr><td>2</td><td>f<sub>e,máx</sub> = μ<sub>e</sub>·N</td><td>limiar do modelo de atrito</td></tr>
+        <tr><td>3</td><td>f</td><td>comparação de T com o limiar</td></tr>
+        <tr><td>4</td><td>F<sub>res</sub> = T − f</td><td>soma vetorial na horizontal</td></tr>
+        <tr><td>5</td><td>a = F<sub>res</sub>/m</td><td>segunda lei de Newton</td></tr>
+      </table>
+      <p>Com o atrito desligado, os passos 2 e 3 desaparecem e a cadeia se reduz a três: a normal, a resultante (que é a própria T) e a aceleração. Essa é a forma mais simples do problema, e vale começar por ela.</p>
+      <p class="obs">A tela mostra apenas o limiar e a força de atrito, e somente quando o atrito está ligado; a velocidade e a aceleração instantâneas ficam na barra superior. Os controles ficam numa coluna à direita da cena, e o gráfico de f × T logo abaixo dela, de modo que se pode arrastar T e acompanhar o marcador no gráfico sem tirar os olhos da tela. A normal e a resultante ficaram de fora de propósito: a primeira aparece rotulada no diagrama de corpo livre, e a segunda é o que o estudante deve obter por si, não ler pronto.</p>
+      <p class="obs">A ordem importa mais do que parece. A normal vem antes de tudo porque o atrito depende dela, e não da força aplicada — um ponto em que os estudantes tropeçam com frequência. E o passo 3 não é uma fórmula, é uma <b>decisão</b>: só depois de comparar T com o limiar se sabe qual expressão usar para f.</p>
+
+      <h4>Modelo físico</h4>
+      <p>Na vertical não há movimento, de modo que N = m·g. Na horizontal, a segunda lei dá</p>
+      <p class="eqp">T − f = m·a</p>
+      <p>O atrito segue o modelo de Coulomb, com dois regimes de naturezas distintas. Enquanto o bloco está em repouso, o atrito estático é uma <b>força de vínculo</b>: não tem valor próprio, ajusta-se ao que for necessário para impedir o movimento, e apenas está limitado por cima. Vale, portanto, f = T, com o teto μ<sub>e</sub>N. Rompido o limiar, o bloco desliza e o atrito passa a ter valor próprio, fixo:</p>
+      <p class="eqp">f<sub>c</sub> = μ<sub>c</sub>·N</p>
+      <p>o que leva, no regime de deslizamento, a</p>
+      <p class="eqp">a = (T − μ<sub>c</sub>·m·g)/m = T/m − μ<sub>c</sub>·g</p>
+      <p class="obs">Nessa última forma aparece um resultado que costuma surpreender: a parcela que o atrito subtrai da aceleração, μ<sub>c</sub>·g, é a mesma para qualquer massa. Dois blocos de massas diferentes sobre o mesmo par de superfícies perdem a mesma aceleração por causa do atrito.</p>
+
+      <h4>A primeira lei, ao vivo</h4>
+      <p>Com o atrito desligado, execute a simulação com T qualquer e, com o bloco já em movimento, leve o controle de T a zero. Nada mais o empurra — e ele não para. Segue com velocidade constante indefinidamente, com a cena acompanhando-o, enquanto a barra superior exibe a aceleração zerada e a velocidade parada no valor que tinha.</p>
+      <p>O rastro estroboscópico torna isso visível sem número algum: as marcas são registradas em <b>intervalos de tempo iguais</b>, de modo que iam se afastando progressivamente durante a aceleração e passam a sair igualmente espaçadas no instante em que a força cessa. Espaçamento crescente é aceleração; espaçamento constante é velocidade constante.</p>
+      <p>O ponto a explorar em aula é conceitual, não numérico. A intuição espontânea — que remonta à física medieval do <i>ímpeto</i> e é anterior a qualquer aula — supõe que manter um corpo em movimento exige uma causa contínua, e que retirada a causa o movimento se extingue. A simulação exibe o contrário: retirada a força, o que permanece é o movimento. Repouso e movimento retilíneo uniforme não são estados diferentes; são o mesmo estado, e nenhum dos dois pede explicação. O que pede explicação é a <i>mudança</i> de velocidade.</p>
+      <p>Vale então ligar o atrito e repetir o gesto. Agora o bloco desacelera e para, com desaceleração μ<sub>c</sub>·g — 3,92 m/s² nos valores de referência, independentemente da massa. É exatamente essa a experiência cotidiana que sustenta a intuição errada: no mundo, quase sempre há atrito, e por isso as coisas parecem "querer parar". A chave do atrito permite fazer as duas experiências em sequência, com tudo o mais igual, e a comparação é o argumento.</p>
+      <p>Há uma terceira versão do mesmo gesto, e é a mais próxima da experiência de todos: com o atrito ligado, ajustar T de modo que a força aplicada apenas <b>equilibre</b> o atrito cinético,</p>
+      <p class="eqp">T = f<sub>c</sub> = μ<sub>c</sub>·N</p>
+      <p>O bloco então desliza com velocidade constante enquanto se continua puxando. É o caso de empurrar um móvel em ritmo uniforme pela sala: há força aplicada o tempo todo, mas não há aceleração, porque a resultante é nula. Muitos estudantes leem essa situação como prova de que "manter o movimento exige força" — e é justamente aqui que se desfaz o equívoco, mostrando que a força não está mantendo o movimento, está cancelando o atrito. O controle de T tem passo de 0,01 N, o que permite ajustá-lo sobre o valor de f<sub>c</sub>; a faixa de status informa qual é esse valor enquanto o bloco desliza.</p>
+      <p class="obs">Uma vez parado pelo atrito, o bloco não recomeça a andar sozinho: só volta a se mover se T ultrapassar novamente o limiar estático, que é maior que o atrito cinético que o freou. A simulação diz isso na faixa de status.</p>
+
+      <h4>O gráfico de f em função de T</h4>
+      <p>É o gráfico central da simulação, e o motivo pelo qual ela existe em duas partes. Ele mostra a curva completa do modelo — que não depende da força aplicada no momento, apenas de m, μ<sub>e</sub> e μ<sub>c</sub> — e sobre ela um marcador que percorre as regiões conforme o estudante arrasta o controle de T. Três coisas devem ser lidas nele:</p>
+      <p><b>A reta de 45°.</b> Enquanto há repouso, f acompanha T ponto a ponto. A inclinação unitária é a assinatura de uma força de vínculo: ela vale o que for preciso valer. É aqui que mora o erro mais comum do tema — supor que o atrito estático vale μ<sub>e</sub>N com o bloco parado. Vale μ<sub>e</sub>N em um único ponto, o do limiar.</p>
+      <p><b>O salto.</b> No limiar, f cai bruscamente de μ<sub>e</sub>N para μ<sub>c</sub>N. A descontinuidade está desenhada com as convenções corretas: ponto cheio no fim do trecho estático, ponto vazado no início do cinético. Do outro lado da mesma moeda, a aceleração salta de zero para (μ<sub>e</sub> − μ<sub>c</sub>)·g — 0,98 m/s² nos valores de referência. É o solavanco que se sente ao empurrar um móvel pesado: ele resiste, resiste, e de repente arranca. O salto não depende da massa nem de T, apenas da diferença entre os coeficientes.</p>
+      <p><b>O patamar.</b> Depois do limiar, a linha é horizontal: por maior que seja T, o atrito não muda. Todo acréscimo de força passa integralmente para a aceleração. Duas linhas tracejadas marcam μ<sub>e</sub>N e μ<sub>c</sub>N com seus valores, para que a leitura seja imediata.</p>
+
+      <h4>Valores de referência</h4>
+      <p>Com a configuração inicial (m = 2,0 kg, μ<sub>e</sub> = 0,50, μ<sub>c</sub> = 0,40) tem-se N = 19,6 N, limiar 9,8 N e atrito cinético 7,84 N:</p>
+      <table class="tab">
+        <tr><th>T (N)</th><th>Estado</th><th>f (N)</th><th>F<sub>res</sub> (N)</th><th>a (m/s²)</th></tr>
+        <tr><td>5,0</td><td>repouso</td><td>5,00</td><td>0</td><td>0</td></tr>
+        <tr><td>9,8</td><td>repouso (no limiar)</td><td>9,80</td><td>0</td><td>0</td></tr>
+        <tr><td>9,9</td><td>deslizando</td><td>7,84</td><td>2,06</td><td>1,03</td></tr>
+        <tr><td>12,0</td><td>deslizando</td><td>7,84</td><td>4,16</td><td>2,08</td></tr>
+        <tr><td>30,0</td><td>deslizando</td><td>7,84</td><td>22,16</td><td>11,08</td></tr>
+      </table>
+      <p class="obs">A terceira linha é a mais instrutiva da tabela: um acréscimo de 0,1 N na força aplicada produz um acréscimo de 2,06 N na resultante. Vale pedir aos estudantes que expliquem de onde vieram os 1,96 N restantes.</p>
+
+      <h4>Parâmetros da simulação</h4>
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
+        <tr><td>Massa do bloco m</td><td>0,5 a 5,0 kg</td><td>determina N e, com ela, todo o atrito</td></tr>
+        <tr><td>Força aplicada T</td><td>0 a 30,0 N</td><td>horizontal e constante</td></tr>
+        <tr><td>Coeficiente estático μ<sub>e</sub></td><td>0 a 1,00</td><td>visível apenas com o atrito ligado; comanda a rugosidade desenhada</td></tr>
+        <tr><td>Coeficiente cinético μ<sub>c</sub></td><td>0 a μ<sub>e</sub></td><td>o controle não permite ultrapassar o estático</td></tr>
+        <tr><td>Percurso</td><td>ilimitado</td><td>a cena acompanha o bloco; a execução só termina com o botão de pausa</td></tr>
+        <tr><td>Gravidade g</td><td>9,8 m/s² (fixo)</td><td>N = m·g em toda a simulação</td></tr>
+      </table>
+
+      <h4>Hipóteses e limitações</h4>
+      <p class="obs">O bloco é tratado como partícula em movimento retilíneo sobre superfície horizontal. A força aplicada é horizontal, de modo que não altera a normal nem produz torque capaz de tombar o bloco — um caso particular que convém explicitar, já que a inclinação de T é justamente a variação seguinte do problema. A força aplicada é sempre para a frente: não é possível empurrar o bloco no sentido contrário ao movimento, apenas reduzir T até zero. O movimento é obtido por integração numérica em passos de 0,5 ms, o que introduz um desvio da ordem de 0,05% em relação à solução exata — irrelevante para os fins da simulação, mas convém saber que existe.</p>
+      <p class="obs">Quanto ao atrito, o modelo de Coulomb é uma descrição empírica e grosseira, de estatuto muito diferente do da segunda lei, e convém dizer isso aos estudantes explicitamente, já que a simulação não o faz na tela. Na realidade não existe um valor único de μ para um material: o coeficiente é propriedade do <i>par</i> de superfícies e depende do acabamento, da limpeza, da temperatura e do desgaste. O coeficiente cinético varia fracamente com a velocidade. A independência em relação à área aparente de contato é aproximada. A transição entre os regimes não é instantânea, e o limiar estático depende de quanto tempo as superfícies ficaram em contato. Nenhum desses efeitos está representado.</p>
+      <p class="obs">O controle de μ<sub>c</sub> tem como teto o valor de μ<sub>e</sub>, de modo que a simulação não admite atrito cinético maior que o estático. Essa configuração, embora concebível, produziria escorregamento intermitente (<i>stick-slip</i>) — o mecanismo do rangido de uma porta e do som do arco de violino —, que o modelo de Coulomb não descreve; preferiu-se impedi-la a exibir um comportamento que o modelo não sustenta.</p>
+      <p class="obs">A superfície é desenhada lisa quando o atrito está desligado e rugosa quando ligado, com a aspereza crescendo com μ<sub>e</sub>. É uma convenção pictórica, e convém dizer isso aos estudantes, porque ela reforça uma associação apenas parcialmente correta. A rugosidade visível não é a causa do atrito seco, nem determina o valor de μ: duas superfícies muito polidas e limpas podem apresentar coeficiente altíssimo, porque em escala atômica passam a aderir uma à outra — a ponto de metais idênticos soldarem a frio no vácuo. O atrito de contato vem de adesão e de deformação nos pontos de encosto reais, que somam uma fração ínfima da área aparente; o "encaixe de asperezas" é uma imagem didática, não o mecanismo. A rugosidade na tela serve para lembrar que a chave está ligada e que aquele par de superfícies agarra mais ou menos — não para explicar por quê.</p>
+      <p class="obs">No diagrama de corpo livre, os vetores horizontais são desenhados em escala comprimida, com o comprimento crescendo com a raiz da intensidade, para que forças pequenas não desapareçam na tela. A ordem entre eles é fiel — vê-se qual é maior —, mas a razão entre os comprimentos não corresponde à razão entre as forças; os valores numéricos estão em cada seta. A normal e o peso, que têm sempre módulos iguais, vão em comprimento fixo e não devem ser comparados visualmente com as horizontais.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Experimentos simulados</summary>
+    <div class="conteudo">
+      <p>Roteiros curtos, pensados para uso em aula com a simulação projetada ou nas mãos dos estudantes. Os três primeiros dispensam o atrito.</p>
+      <div class="atv">
+        <span class="tag">Roteiro 1</span>
+        <h3>Força, massa e aceleração</h3>
+        <p>Com o atrito desligado, dobrar a força aplicada mantendo a massa e registrar o que acontece com a aceleração. Depois dobrar a massa mantendo a força. Enunciar em palavras a relação encontrada e só então escrevê-la em símbolos. Fechar com uma pergunta de previsão: que combinação de m e T daria exatamente a mesma aceleração da configuração inicial?</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 2</span>
+        <h3>O diagrama antes da conta</h3>
+        <p>Escolher uma configuração qualquer, ainda sem atrito, e pedir que cada estudante desenhe o diagrama de corpo livre e escreva as equações nas duas direções, com a opção de vetores desligada. Ligá-la então e conferir número de forças, sentidos e valores. A opção existe para verificar uma representação construída, não para substituí-la.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 3</span>
+        <h3>Retirar a força</h3>
+        <p>Com o atrito desligado, executar com T qualquer e, com o bloco em movimento, levar T a zero. Antes de fazê-lo, pedir a previsão por escrito: o bloco vai parar, desacelerar aos poucos ou seguir igual? Colher as respostas — a maioria costuma prever alguma forma de parada. Executar, observar o rastro passar de espaçamento crescente para espaçamento constante, e discutir.</p>
+        <p>Repetir então com o atrito ligado, duas vezes: primeiro levando T a zero, e o bloco freia até parar; depois ajustando T exatamente sobre o valor de f<sub>c</sub> que a faixa de status informa, e o bloco segue uniformemente <i>enquanto se puxa</i>. Confrontar os três casos. A pergunta de fechamento: qual deles corresponde à experiência de empurrar um móvel pela sala, e por que essa experiência sugere a resposta errada sobre a natureza do movimento?</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 4</span>
+        <h3>Onde o movimento começa</h3>
+        <p>Ligar o atrito e, com m, μ<sub>e</sub> e μ<sub>c</sub> fixos, aumentar T lentamente desde zero, acompanhando o marcador no gráfico. Localizar o limiar e compará-lo com μ<sub>e</sub>·N. Anotar a força de atrito imediatamente antes e imediatamente depois da ruptura, e explicar por que ela <i>diminui</i> justamente quando o bloco começa a se mover.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 5</span>
+        <h3>O gráfico completo</h3>
+        <p>Antes de ligar o atrito, pedir que os estudantes esbocem no caderno o gráfico que esperam de f em função de T. Ligar então o atrito e confrontar. Discutir as três regiões: por que a primeira tem inclinação exatamente 1, por que a terceira é horizontal, e o que significa a descontinuidade entre elas. Identificar no esboço de cada um o erro mais frequente — supor que o atrito estático vale μ<sub>e</sub>N o tempo todo.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 6</span>
+        <h3>O que a massa muda</h3>
+        <p>Com o atrito ligado e T fixo acima do limiar, variar a massa e observar simultaneamente o gráfico e os cartões. Verificar que o patamar do gráfico sobe com m, que o limiar se desloca para a direita, e que existe uma massa a partir da qual o bloco deixa de se mover. Calcular essa massa crítica a partir de T = μ<sub>e</sub>·m·g e conferir na simulação.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Estratégias para resolução de problemas</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Estratégia 1</span>
+        <h3>Prever — observar — explicar</h3>
+        <p>Antes de mexer em qualquer controle, o estudante escreve: o bloco vai se mover? Se sim, com que aceleração? Só então executa. Os erros previsíveis são produtivos e devem acontecer antes da correção: atribuir μ<sub>e</sub>N ao atrito estático com o bloco parado, e esquecer que o atrito depende da massa através da normal.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 2</span>
+        <h3>A ordem dos passos</h3>
+        <p>Diante de um problema de papel, escrever a cadeia na ordem da tabela apresentada na descrição da simulação, antes de substituir qualquer número: normal, limiar, decisão sobre o regime, resultante, aceleração. A maioria dos erros de prova nasce de pular direto para a última linha. A tela mostra só parte dela — o limiar e o atrito —, e é bom que seja assim: o resto é o estudante quem deve construir.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 3</span>
+        <h3>Verificar por casos-limite</h3>
+        <p>Obtida uma expressão algébrica, testá-la nos extremos antes de confiar nela: o que acontece se μ<sub>c</sub> = 0? Se T é muito grande? Se a massa cresce sem limite? A simulação permite levar cada um desses limites até o controle correspondente e confrontar o resultado numérico com a previsão algébrica.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 4</span>
+        <h3>Ler um gráfico como uma afirmação física</h3>
+        <p>Exercício de tradução em ambos os sentidos: dado o gráfico de f × T, enunciar em português o que ele afirma sobre o mundo; dada uma afirmação ("o atrito cinético não depende da força com que se empurra"), apontar qual característica do gráfico a expressa. Inclinação, patamar e descontinuidade são afirmações, não desenhos.</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Material didático de uso livre para fins educacionais — SimFis, Grupo de Pesquisa
+    Espaços e Recursos Alternativos de Ensino e Aprendizagem (CNPq), Departamento de
+    Física e Química, ICEI, PUC Minas.
+  </footer>
+</div>
+</body>
+</html>

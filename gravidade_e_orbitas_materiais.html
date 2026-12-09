@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gravidade e Órbitas — Materiais Didáticos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --mec:#e65100; --azul:#1565c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:18px}
+  .crumbs{font-size:.92rem;margin-bottom:10px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--mec);text-decoration:underline}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:.98rem;margin-top:4px}
+  header .abrir{display:inline-block;margin-top:12px;font-size:.95rem;font-weight:600;
+    color:var(--mec);text-decoration:none;border:1px solid var(--mec);
+    border-radius:7px;padding:7px 16px;background:#fff7f2}
+  header .abrir:hover{background:#ffefe4}
+
+  details.topico{background:var(--paper);border:1px solid var(--line);
+    border-left:4px solid var(--mec);border-radius:10px;margin-bottom:14px}
+  details.topico summary{
+    cursor:pointer;padding:16px 20px;font-size:1.12rem;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:12px;user-select:none;
+  }
+  details.topico summary::-webkit-details-marker{display:none}
+  details.topico summary::before{content:'▸';color:var(--mec);font-size:1rem;
+    transition:transform .15s ease}
+  details.topico[open] summary::before{transform:rotate(90deg)}
+  details.topico summary:hover{background:#fff7f2;border-radius:10px}
+  details.topico .conteudo{padding:2px 24px 20px}
+  .conteudo p{color:var(--ink);line-height:1.65;margin-bottom:10px}
+  .conteudo p.obs{color:var(--muted);font-size:.95rem}
+  .conteudo .eqp{font-family:"Cambria Math",Georgia,serif;font-size:1.05rem;
+    text-align:center;color:var(--ink);margin:10px 0 12px;line-height:1.8}
+  .conteudo table.tab{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:.94rem}
+  .conteudo table.tab th{text-align:left;font-weight:600;color:var(--ink);
+    border-bottom:2px solid var(--mec);padding:6px 8px}
+  .conteudo table.tab td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--ink)}
+  .conteudo table.tab td:last-child{color:var(--muted);font-size:.92rem}
+  .conteudo h4{font-size:1.0rem;font-weight:600;margin:14px 0 6px}
+
+  .atv{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px}
+  .atv h3{font-size:1.0rem;font-weight:600;margin-bottom:6px}
+  .atv p{font-size:.96rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+  .atv p:last-child{margin-bottom:0}
+  .atv .tag{display:inline-block;font-size:.8rem;font-weight:600;color:var(--azul);
+    background:#eef4fb;border-radius:5px;padding:2px 8px;margin-bottom:8px}
+  footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    details.topico summary::before{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumbs"><a href="index.html">← Voltar ao catálogo SimFis</a></div>
+    <h1>Gravidade e órbitas — Materiais didáticos</h1>
+    <p class="sub">Clique em um tópico para abrir a descrição da simulação, os roteiros de experimentos simulados e as estratégias de uso em resolução de problemas.</p>
+    <a class="abrir" href="gravidade_e_orbitas.html">Abrir simulação →</a>
+  </header>
+
+  <details class="topico">
+    <summary>Descrição da simulação</summary>
+    <div class="conteudo">
+      <h4>O que a simulação apresenta</h4>
+      <p>Um corpo percorre uma órbita circular em torno de outro. O estudante escolhe o par de corpos, escolhe um impulso Δv e o aplica quando quiser, em qualquer ponto do percurso. A órbita anterior fica desenhada em cinza, o ponto da queima é marcado, e a nova trajetória aparece em laranja.</p>
+      <p>É a continuação natural da simulação <i>O canhão de Newton</i>, mas com a pergunta invertida. Lá se perguntava como se <b>entra</b> em órbita; aqui, como se <b>muda</b> de órbita. São problemas diferentes, e por isso ficaram em simulações separadas: exigem enquadramentos incompatíveis, e forçá-los na mesma tela prejudicava os dois.</p>
+
+      <h4>Os três pares de corpos</h4>
+      <table class="tab">
+        <tr><th>Par</th><th>Raio da órbita</th><th>Velocidade orbital</th><th>Período</th></tr>
+        <tr><td>Terra e Estação Espacial</td><td>6 779 km (408 km de altitude)</td><td>27 605 km/h · 7,668 km/s</td><td>92,6 min</td></tr>
+        <tr><td>Terra e Lua</td><td>384 400 km</td><td>3 666 km/h · 1,018 km/s</td><td>27,5 dias</td></tr>
+        <tr><td>Sol e Terra</td><td>149,6 milhões de km</td><td>107 222 km/h · 29,784 km/s</td><td>365,3 dias</td></tr>
+      </table>
+      <p>Os três diferem em treze ordens de grandeza no raio e em quatro no período — e, na tela, comportam-se exatamente da mesma maneira. Isso não é conveniência de desenho: é a <b>universalidade</b> da lei da gravitação, e é o argumento mais forte que a simulação oferece. O mesmo impulso percentual produz a mesma figura geométrica nos três casos, porque a forma da órbita depende apenas da razão entre a velocidade e a velocidade circular, e não da massa do corpo central, do tamanho da órbita ou de qual astro está no centro.</p>
+      <p class="obs">As velocidades são exibidas em <b>km/h</b> por padrão, unidade em que os valores dizem mais a quem está começando — a Estação Espacial a 27 605 km/h, a Lua a 3 666 km/h, a Terra a 107 222 km/h. Um seletor permite passar a km/s, o que convém nos roteiros que envolvem contas, já que √(GM/r) devolve metros por segundo.</p>
+      <p class="obs">É por isso que o controle de impulso está em <b>porcentagem da velocidade orbital inicial</b>, com o valor absoluto exibido ao lado. A porcentagem é a grandeza que tem o mesmo significado nos três pares; os m/s mudam de escala junto com o sistema.</p>
+
+      <h4>Sobre a escala do desenho</h4>
+      <p>As distâncias estão em escala linear e correta — as elipses são elipses de verdade, e as proporções entre perigeu e apogeu podem ser medidas na tela. O que <b>não</b> está em escala são os tamanhos dos corpos.</p>
+      <p>O corpo em órbita é sempre desenhado como um disco de tamanho fixo, e isso é inevitável. Vale ver por quê, comparando cada raio com o raio da órbita em que o corpo se move:</p>
+      <table class="tab">
+        <tr><th>Par</th><th>Raio da órbita ÷ raio do corpo central</th><th>Raio da órbita ÷ raio do corpo em órbita</th></tr>
+        <tr><td>Terra e Estação Espacial</td><td>1,1</td><td>—</td></tr>
+        <tr><td>Terra e Lua</td><td>60</td><td>221</td></tr>
+        <tr><td>Sol e Terra</td><td>215</td><td>23 500</td></tr>
+      </table>
+      <p>Na última linha isso significa que, desenhando a órbita da Terra como um círculo que ocupe a tela toda, o Sol caberia num pontinho de cerca de dois pixels de diâmetro — e a Terra seria umas cem vezes menor que um único pixel, isto é, invisível. Por isso o corpo em órbita recebe sempre um tamanho fixo e legível, e o corpo central, um raio mínimo. Quando esse mínimo entra em ação, a simulação informa por quantas vezes o corpo foi aumentado, e <b>a colisão passa a ocorrer na borda desenhada</b>, para que o que se vê e o que acontece coincidam.</p>
+      <p class="obs">A consequência é que, nos pares Terra–Lua e Sol–Terra, o corpo central se comporta como se fosse 3 e 10,8 vezes maior que o real. Não afeta nenhum dos roteiros propostos, mas convém dizer aos estudantes. No par Terra–Estação, não há inflação alguma: a Terra é grande demais para precisar dela, e o desenho mostra o que é verdade — a órbita da ISS quase encosta na superfície, a apenas 6% de um raio terrestre de altura.</p>
+
+      <h4>Modelo físico</h4>
+      <p>Dois corpos, sendo o central fixo, e uma só força:</p>
+      <p class="eqp">a = GM / r², dirigida ao centro</p>
+      <p>A massa do corpo em órbita não aparece — a Lua e um parafuso, na mesma posição e com a mesma velocidade, descreveriam a mesma órbita. A força é central, o momento angular se conserva, e a trajetória é uma cônica cuja natureza é decidida pela energia específica ε = v²/2 − GM/r: elipse se negativa, parábola se nula, hipérbole se positiva.</p>
+      <p>Para uma órbita circular de raio r, igualando a atração à força centrípeta:</p>
+      <p class="eqp">v<sub>circ</sub> = √(GM/r) &nbsp;&nbsp;&nbsp; v<sub>esc</sub> = √2 · v<sub>circ</sub> ≈ 1,414 · v<sub>circ</sub></p>
+      <p>Daí um número que a simulação torna verificável nos três pares: a partir de qualquer órbita circular, um impulso prógrado de <b>+41,4%</b> da velocidade orbital basta para escapar. Não importa se o corpo é a Estação Espacial em torno da Terra ou a Terra em torno do Sol.</p>
+      <p class="obs">A integração é feita por Verlet de velocidade, com passo igual a 1/4000 do período inicial. É um método simplético: mantém o erro de energia oscilando em torno do valor correto em vez de acumulá-lo, o que permite deixar a órbita rodando indefinidamente sem que ela espirale.</p>
+
+      <h4>O ponto que não se move</h4>
+      <p>Esta é a ideia central da simulação, e ela é geométrica antes de ser numérica. Depois de qualquer impulso, <b>a nova órbita continua passando pelo ponto onde o motor foi acionado</b> — e é o único ponto que as duas órbitas têm em comum. A razão é simples e vale ser dita assim: o impulso muda a velocidade, não a posição. Como a órbita fica determinada pela posição e pela velocidade num instante, e a posição não mudou, a nova cônica é obrigada a conter aquele ponto.</p>
+      <p>A consequência desfaz um erro previsível. Ao acelerar, o estudante espera que "a órbita suba" inteira. O que sobe é o <b>lado oposto</b>: o ponto da queima vira o ponto mais próximo da nova órbita, e o mais afastado vai para o outro lado. A altitude ganha só aparece meia volta depois.</p>
+      <p>Partindo de qualquer órbita circular, o impulso produz estes efeitos — e as proporções valem para os três pares:</p>
+      <table class="tab">
+        <tr><th>Δv (% de v<sub>circ</sub>)</th><th>Distância mínima</th><th>Distância máxima</th><th>Período</th></tr>
+        <tr><td>−30%</td><td>0,325 r₀</td><td>r₀</td><td>0,54 T₀</td></tr>
+        <tr><td>−10%</td><td>0,681 r₀</td><td>r₀</td><td>0,77 T₀</td></tr>
+        <tr><td>0</td><td>r₀</td><td>r₀</td><td>T₀</td></tr>
+        <tr><td>+10%</td><td>r₀</td><td>1,53 r₀</td><td>1,42 T₀</td></tr>
+        <tr><td>+30%</td><td>r₀</td><td>5,45 r₀</td><td>5,79 T₀</td></tr>
+        <tr><td>+41,4%</td><td>—</td><td>escapa</td><td>—</td></tr>
+      </table>
+
+      <h4>Frear para descer, descer para acelerar</h4>
+      <p>O impulso retrógrado produz o resultado que mais contraria a intuição. Frear um corpo em órbita não o faz parar: faz o ponto mais baixo descer do lado oposto, e ao descer ele <b>ganha</b> velocidade, trocando energia potencial por cinética. É assim que se provoca uma reentrada — não empurrando a nave para baixo, mas tirando-lhe velocidade.</p>
+      <p>No par Terra–Estação isso é dramático, e vale explorar com cuidado: como a órbita já está a apenas 6% de raio acima da superfície, <b>um impulso retrógrado de meros 1,6% já leva o perigeu ao solo</b> — cerca de 120 m/s, menos de dois por cento da velocidade orbital. Desorbitar é barato; foi subir que custou caro.</p>
+      <p>O mesmo raciocínio explica o paradoxo do <i>rendez-vous</i>: para alcançar um objeto que está à frente na mesma órbita, é preciso <b>frear</b>. Freando, cai-se para uma órbita mais baixa, de período menor, e completa-se a volta antes dele. Acelerar teria o efeito oposto. A coluna de períodos da tabela acima permite verificar isso numericamente antes de qualquer teste.</p>
+
+      <h4>Parâmetros da simulação</h4>
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Valor</th><th>Observação</th></tr>
+        <tr><td>Impulso Δv</td><td>−50% a +50% de v<sub>circ</sub>, passo 0,1%</td><td>tangente, instantâneo e repetível</td></tr>
+        <tr><td>Unidade de velocidade</td><td>km/h (padrão) ou km/s</td><td>seletor na barra de opções</td></tr>
+        <tr><td>Órbita inicial</td><td>circular, definida pelo par escolhido</td><td>o botão de recomeço restaura o círculo</td></tr>
+        <tr><td>GM da Terra</td><td>3,986 × 10<sup>14</sup> m³/s²</td><td>pares 1 e 2</td></tr>
+        <tr><td>GM do Sol</td><td>1,327 × 10<sup>20</sup> m³/s²</td><td>par 3</td></tr>
+        <tr><td>Campo de visão</td><td>até 12 vezes o raio da órbita inicial</td><td>trajetórias que o ultrapassam são interrompidas</td></tr>
+      </table>
+
+      <h4>Hipóteses e limitações</h4>
+      <p class="obs">O corpo central é fixo e o problema é estritamente de dois corpos: não há terceiro astro, nem reação do corpo central ao puxão do menor. Para a Estação Espacial e para a Terra em torno do Sol a aproximação é ótima; para a Lua, cuja massa é 1/81 da terrestre, ela já é grosseira — o sistema real gira em torno de um baricentro situado dentro da Terra, mas a 4670 km do seu centro. Nada disso está representado.</p>
+      <p class="obs">Não há atmosfera, nem achatamento dos corpos, nem pressão de radiação. Todas as órbitas estão no mesmo plano, e o impulso é sempre tangente à trajetória: não há como mudar o plano orbital, que é justamente a manobra mais cara da astronáutica real. O impulso instantâneo também é idealização — motores reais queimam por minutos, e a manobra se distribui ao longo de um arco; a aproximação é boa quando a queima dura pouco diante do período.</p>
+      <p class="obs">O corpo em órbita não tem massa no modelo, e portanto o Δv não tem custo em combustível. Numa nave real, cada impulso consome propelente segundo a equação do foguete, e é por isso que o Δv total é um orçamento, não um recurso livre. A simulação exibe o acumulado justamente para lembrar disso.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Experimentos simulados</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Roteiro 1</span>
+        <h3>Onde a órbita muda, e onde não muda</h3>
+        <p>Com o par Terra–Estação, aplicar +10% e observar cuidadosamente o desenho. Identificar o ponto em que a órbita nova cruza a antiga e relacioná-lo com o instante da queima. Responder: por que esse ponto não se moveu? Em que ponto da órbita a distância realmente aumentou, e quanto tempo depois da queima o corpo chega lá? Repetir a queima em outro ponto do percurso e verificar que a regra se mantém.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 2</span>
+        <h3>A mesma física em três escalas</h3>
+        <p>Aplicar exatamente +20% nos três pares, um de cada vez, e comparar as figuras obtidas. Registrar, em cada caso, a razão entre distância máxima e mínima e a razão entre o período novo e o inicial. Verificar que os números coincidem, embora as distâncias variem por um fator de vinte mil e os tempos por um fator de seis mil. Explicar por quê, a partir da expressão da energia específica.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 3</span>
+        <h3>Encontrar a velocidade de escape</h3>
+        <p>Por tentativas, localizar o menor impulso prógrado que abre a trajetória, sem consultar nenhuma fórmula. Repetir em outro par e verificar que o valor percentual é o mesmo. Só então deduzir v<sub>esc</sub> = √2 · v<sub>circ</sub> a partir da condição de energia total nula, e comparar 1,414 com o valor encontrado na tela.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 4</span>
+        <h3>Como se faz um satélite cair</h3>
+        <p>Prever por escrito, antes de qualquer teste, o que acontece ao frear um satélite: ele para? desce em linha reta? Com o par Terra–Estação, aplicar impulsos retrógrados de −0,5% e acompanhar a distância mínima até provocar a reentrada. Anotar o Δv total gasto e compará-lo com os 27 605 km/h que custou colocá-la lá. Explicar por que a velocidade <i>aumenta</i> enquanto o satélite desce, apesar de o motor ter freado.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 5</span>
+        <h3>A terceira lei de Kepler</h3>
+        <p>Com qualquer par, aplicar impulsos prógrados sucessivos e anotar, para cada órbita obtida, a distância máxima, a distância mínima e o período. Calcular o semieixo maior como a média das duas distâncias e construir a tabela de T² contra a³. Verificar a proporcionalidade. Obter a constante de proporcionalidade e comparar com 4π²/GM.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 6</span>
+        <h3>Velocidade ao longo de uma elipse</h3>
+        <p>Produzir uma órbita bem alongada e, com o ritmo da animação no mínimo, deixá-la dar várias voltas acompanhando a distância e a velocidade na barra superior. Descrever a relação entre as duas em palavras. Identificar onde o corpo vai mais depressa e onde vai mais devagar, e relacionar com a segunda lei de Kepler e com a conservação da energia. Ativar os vetores e observar o ângulo entre a força e a velocidade: quando ele é reto, e o que acontece nesse instante com o módulo da velocidade.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 7</span>
+        <h3>O paradoxo do encontro</h3>
+        <p>Problema de previsão, resolvido antes de tocar na simulação. Duas naves estão na mesma órbita circular, uma cem quilômetros à frente da outra. Que impulso a de trás deve aplicar para alcançar a da frente? Colher as respostas, que em geral apontarão para acelerar. Usar então a simulação para determinar o período de uma órbita ligeiramente mais baixa e de uma ligeiramente mais alta, e decidir a questão pelos números. Discutir por que a intuição falha aqui.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Estratégias para resolução de problemas</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Estratégia 1</span>
+        <h3>Prever — observar — explicar</h3>
+        <p>Antes de cada impulso, o estudante desenha no papel a órbita que espera obter, marcando onde acredita que estarão os pontos mais próximo e mais afastado. O erro produtivo é sistemático: quase todos desenham a órbita subindo em torno do ponto da queima, em vez de subir do lado oposto.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 2</span>
+        <h3>Classificar antes de calcular</h3>
+        <p>Diante de um problema de órbita, decidir primeiro o sinal da energia total: negativa é elipse, nula é parábola, positiva é hipérbole. A classificação exige uma conta de uma linha e determina quais perguntas fazem sentido — não adianta procurar apogeu ou período de uma trajetória aberta.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 3</span>
+        <h3>Trabalhar em grandezas adimensionais</h3>
+        <p>Sempre que possível, exprimir o resultado como razão: v/v<sub>circ</sub>, r/r₀, T/T₀. É o que torna visível que os três pares da simulação são o mesmo problema, e é a mesma estratégia que permite transportar um resultado obtido para a Terra até qualquer outro corpo do Sistema Solar sem refazer conta alguma.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 4</span>
+        <h3>Conferir por casos-limite</h3>
+        <p>Obtida uma expressão, testá-la nos extremos antes de confiar nela: o que acontece se o impulso é nulo? Se a velocidade tende à de escape? Se o raio cresce sem limite? A simulação permite levar cada um desses limites até o controle correspondente e confrontar o resultado numérico com a previsão algébrica.</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Material didático de uso livre para fins educacionais — SimFis, Grupo de Pesquisa
+    Espaços e Recursos Alternativos de Ensino e Aprendizagem (CNPq), Departamento de
+    Física e Química, ICEI, PUC Minas.
+  </footer>
+</div>
+</body>
+</html>

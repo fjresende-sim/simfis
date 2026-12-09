@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leis de Newton</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --cv:#e65100;   /* bloco / aceleração */
+    --catr:#6a1b9a; /* atrito */
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1320px;margin:0 auto}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+  .lateral{position:sticky;top:12px}
+  .lateral .panel{padding:14px 16px}
+  @media (max-width:920px){
+    .layout{grid-template-columns:1fr}
+    .lateral{position:static}
+  }
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .panel h2{font-size:1.05rem;font-weight:600;margin-bottom:10px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  button.sec:hover{background:#eef1f4}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.98rem}
+  .playbar .t b{color:var(--ink)}
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .ctrl.viva label span::after{content:' ●';color:var(--cv);font-size:.72em;vertical-align:.12em}
+  .toggles{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);align-items:flex-start}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+  .chave{display:flex;align-items:center;gap:10px;font-size:.98rem;font-weight:600;
+    padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#f6f8fa;margin-bottom:14px;cursor:pointer}
+  .chave input{width:18px;height:18px;accent-color:#6a1b9a;cursor:pointer}
+  .fixinfo{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted);line-height:1.6}
+  .fixinfo b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  .cadeia{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+  .et{flex:1 1 100%;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .et .lbl{font-size:.88rem;color:var(--muted);line-height:1.35;margin-bottom:6px}
+  .et .lbl i{font-style:normal;font-family:"Cambria Math",Georgia,serif;color:var(--ink)}
+  .et .val{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .et.atr .val{color:var(--catr)}
+  .status{margin-bottom:16px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500;line-height:1.5}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.rep{background:#ede7f6;color:#4a148c}
+  .status.inercia{background:#e3f2fd;color:#0d47a1}
+  .status.bad{background:#ffebee;color:var(--warn)}
+  sub{font-size:.70em;margin-left:-1px;letter-spacing:0;vertical-align:-.28em;line-height:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Leis de Newton</h1>
+    <p>Um bloco sobre uma superfície horizontal é puxado por uma força T. Acompanhe como a força resultante determina a aceleração — e altere T durante a execução para ver o que acontece quando a resultante se anula.</p>
+  </header>
+
+  <div class="layout">
+    <div class="principal">
+      <div class="panel">
+        <div class="playbar">
+          <button id="btnPlay">▶ Iniciar</button>
+          <button id="btnReset" class="sec">↺ Reiniciar</button>
+          <span class="t" id="tClock">v = <b>0,00 m/s</b> &nbsp;·&nbsp; a = <b>0,00 m/s²</b></span>
+        </div>
+        <canvas id="cvAnim" width="1000" height="290"></canvas>
+      </div>
+
+      <div class="panel" id="painelGraf" hidden>
+        <h2>Força de atrito em função da força aplicada</h2>
+        <canvas id="cvF" width="1000" height="330"></canvas>
+      </div>
+
+      <div class="status ok" id="status"></div>
+    </div>
+
+    <aside class="lateral">
+      <div class="panel">
+        <label class="chave"><input type="checkbox" id="atrito"> Superfície com atrito</label>
+        <div class="controls">
+          <div class="ctrl">
+            <label><span>Massa do bloco m</span> <b id="vm">2,0 kg</b></label>
+            <input type="range" id="m" min="0.5" max="5" step="0.1" value="2">
+          </div>
+          <div class="ctrl viva">
+            <label><span>Força aplicada T</span> <b id="vT">12,00 N</b></label>
+            <input type="range" id="T" min="0" max="30" step="0.01" value="12">
+          </div>
+          <div class="ctrl" id="ctrlUe" hidden>
+            <label><span>Coef. de atrito estático μ<sub>e</sub></span> <b id="vue">0,50</b></label>
+            <input type="range" id="ue" min="0" max="1" step="0.01" value="0.50">
+          </div>
+          <div class="ctrl" id="ctrlUc" hidden>
+            <label><span>Coef. de atrito cinético μ<sub>c</sub></span> <b id="vuc">0,40</b></label>
+            <input type="range" id="uc" min="0" max="0.5" step="0.01" value="0.40">
+          </div>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="showAxes"> Sistema de coordenadas</label>
+          <label><input type="checkbox" id="showForces"> Vetores de força (DCL)</label>
+          <div class="speedrow">
+            <label for="speed">Velocidade da animação</label>
+            <select id="speed">
+              <option value="1">1×</option>
+              <option value="0.5" selected>½×</option>
+              <option value="0.25">¼×</option>
+              <option value="0.1">⅒×</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="painelCadeia" hidden>
+        <div class="cadeia">
+          <div class="et atr" id="etLim">
+            <div class="lbl">Limiar do movimento<br><i>f<sub>e,máx</sub> = μ<sub>e</sub>·N</i></div>
+            <div class="val" id="rLim">—</div>
+          </div>
+          <div class="et atr" id="etF">
+            <div class="lbl" id="lblF">Força de atrito<br><i>f</i></div>
+            <div class="val" id="rF">—</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
+const cvF = $('cvF'),   ctxF = cvF.getContext('2d');
+
+const G     = 9.8;
+const TMAX  = 30;       // N — fundo de escala da força aplicada
+const DTS   = 0.15;     // s — intervalo entre marcas do rastro estroboscópico
+const PPM   = 90;       // px por metro na cena
+const XCAM  = 4.4;      // m — distância do bloco à borda esquerda depois que a câmera engata
+const VLIM  = 1e-9;
+const AEQ   = 0.010;    // m/s² — abaixo disto a resultante é tida como nula na leitura
+
+let M = 2.0, TAP = 12.0, UE = 0.50, UC = 0.40, comAtrito = false;
+let N = 0, FEMAX = 0, FC = 0;
+
+let x = 0, v = 0, tSim = 0, playing = false, lastFrame = null;
+let rastro = [], proxMarca = 0;
+
+// ---------- dinâmica instantânea ----------
+function dinamica(T, vv){
+  if(!comAtrito) return {f: 0, a: T/M, desliza: vv > VLIM || T > 0};
+  if(vv > VLIM)  return {f: FC, a: (T - FC)/M, desliza: true};
+  if(T <= FEMAX) return {f: T,  a: 0,          desliza: false};
+  return {f: FC, a: (T - FC)/M, desliza: true};
+}
+
+function recompute(){
+  M   = +$('m').value;
+  UE  = +$('ue').value;
+  // o modelo pressupõe μ_c ≤ μ_e; o controle do cinético acompanha o teto do estático
+  $('uc').max = $('ue').value;
+  if(+$('uc').value > UE) $('uc').value = UE;
+  UC  = +$('uc').value;
+  TAP = +$('T').value;
+  comAtrito = $('atrito').checked;
+  N     = M*G;
+  FEMAX = comAtrito ? UE*N : 0;
+  FC    = comAtrito ? UC*N : 0;
+  updatePanels();
+  drawAll();
+}
+
+function reiniciar(){
+  x = 0; v = 0; tSim = 0; playing = false; lastFrame = null;
+  rastro = []; proxMarca = 0;
+  $('btnPlay').textContent = '▶ Iniciar';
+  recompute();
+}
+
+// ---------- integração ----------
+function passo(dt){
+  const h = 0.0005;
+  let restante = dt;
+  while(restante > 1e-12){
+    const dtp = Math.min(h, restante);
+    restante -= dtp;
+    const d = dinamica(TAP, v);
+    if(!d.desliza && v <= VLIM){ tSim += dtp; continue; }
+    let vn = v + d.a*dtp;
+    if(v > VLIM && vn <= 0){
+      vn = 0;
+      if(!dinamica(TAP, 0).desliza){ v = 0; tSim += dtp; continue; }
+    }
+    v = Math.max(0, vn);
+    x += v*dtp;
+    tSim += dtp;
+  }
+  while(tSim >= proxMarca - 1e-12){
+    rastro.push(x); proxMarca += DTS;
+    if(rastro.length > 600) rastro.shift();
+  }
+}
+
+// ---------- texto com subíndice no canvas ----------
+function textoRico(ctx, partes, pxx, pyy, alin, fonte, fonteSub){
+  let larg = 0;
+  partes.forEach(p => { ctx.font = p.sub ? fonteSub : fonte; larg += ctx.measureText(p.t).width; });
+  let cx = alin === 'right' ? pxx - larg : (alin === 'center' ? pxx - larg/2 : pxx);
+  const anterior = ctx.textAlign;
+  ctx.textAlign = 'left';
+  partes.forEach(p => {
+    ctx.font = p.sub ? fonteSub : fonte;
+    ctx.fillText(p.t, cx, p.sub ? pyy + 3 : pyy);
+    cx += ctx.measureText(p.t).width;
+  });
+  ctx.textAlign = anterior;
+}
+
+// ---------- cena ----------
+function drawAnim(){
+  const W = cvA.width, H = cvA.height;
+  ctxA.clearRect(0,0,W,H);
+  // a margem precisa acomodar, em x = 0, a meia-largura do bloco e — com o DCL ligado —
+  // todo o vetor de atrito, que aponta para trás e pode chegar a LMAX
+  const gy = 190, pad = $('showForces').checked ? 152 : 74;
+  const xCam = Math.max(0, x - XCAM);           // origem do mundo visível, em metros
+  const px = xm => pad + (xm - xCam)*PPM;
+  const LBL = 104, ALT = 74;
+
+  // superfície: perfil liso sem atrito, rugoso com atrito — a aspereza cresce com μ_e.
+  // Os dentes são ancorados no mundo (não na tela) para que a rolagem seja perceptível,
+  // e os picos ficam em gy, de modo que o bloco repouse sobre eles.
+  const AMP = comAtrito ? 13*UE : 0;            // px — altura da rugosidade
+  const LAM = 11/PPM;                           // m  — período dos dentes
+  const alt = k => {                            // variação determinística, estável na rolagem
+    const r = Math.sin(k*12.9898)*43758.5453;
+    return AMP*(0.55 + 0.45*(r - Math.floor(r)));
+  };
+  const perfil = xm => {
+    if(AMP === 0) return gy;
+    const k = Math.floor(xm/LAM), u = xm/LAM - k;
+    return gy + alt(k)*(0.5 - 0.5*Math.cos(2*Math.PI*u));
+  };
+
+  ctxA.strokeStyle = '#46545f'; ctxA.lineWidth = 2.8; ctxA.lineJoin = 'round';
+  ctxA.beginPath();
+  const xIni = xCam - pad/PPM, xFim = xCam + (W - pad)/PPM;
+  for(let i = 0, xm = xIni; xm <= xFim; i++, xm += LAM/6){
+    const sx = px(xm), sy = perfil(xm);
+    if(i === 0) ctxA.moveTo(sx, sy); else ctxA.lineTo(sx, sy);
+  }
+  ctxA.stroke();
+
+  ctxA.lineWidth = 1.5; ctxA.strokeStyle = '#7d8a96';
+  const yb = gy + AMP + 1;
+  const passoH = 0.29;                          // m entre hachuras
+  const h0 = Math.floor(xCam/passoH)*passoH;
+  for(let xm = h0; px(xm) < W + 20; xm += passoH){
+    const hx = px(xm);
+    if(hx < -20) continue;
+    ctxA.beginPath(); ctxA.moveTo(hx, yb); ctxA.lineTo(hx-12, yb+12); ctxA.stroke();
+  }
+
+  // sistema de coordenadas — as marcas rolam junto com a cena
+  if($('showAxes').checked){
+    ctxA.strokeStyle = '#1e2a36'; ctxA.fillStyle = '#1e2a36'; ctxA.lineWidth = 2;
+    const ye = yb + 14;
+    ctxA.beginPath(); ctxA.moveTo(px(0) > 0 ? px(0) : 0, ye); ctxA.lineTo(W-8, ye); ctxA.stroke();
+    ctxA.beginPath();
+    ctxA.moveTo(W-8, ye); ctxA.lineTo(W-18, ye-5); ctxA.lineTo(W-18, ye+5);
+    ctxA.closePath(); ctxA.fill();
+    ctxA.font = '600 16px "Segoe UI", Arial'; ctxA.textAlign = 'center';
+    ctxA.fillText('x (m)', W-32, ye - 13);
+    ctxA.lineWidth = 2; ctxA.font = '600 14px "Segoe UI", Arial'; ctxA.fillStyle = '#2c3a46';
+    const k0 = Math.max(0, Math.ceil(xCam - pad/PPM));
+    for(let k = k0; px(k) < W - 6; k++){
+      const kx = px(k);
+      if(kx < 4) continue;
+      ctxA.beginPath(); ctxA.moveTo(kx, ye); ctxA.lineTo(kx, ye+8); ctxA.stroke();
+      ctxA.fillText(String(k), kx, ye + 26);
+    }
+  }
+
+  // rastro estroboscópico — marcas em intervalos de tempo iguais
+  if(rastro.length > 1){
+    ctxA.fillStyle = 'rgba(214,72,0,0.78)';
+    rastro.forEach(xr => {
+      const rx = px(xr);
+      if(rx < -10 || rx > W + 10) return;
+      ctxA.beginPath(); ctxA.arc(rx, gy - ALT - 13, 3.4, 0, 2*Math.PI); ctxA.fill();
+    });
+  }
+
+  // bloco
+  const bx = px(x);
+  ctxA.fillStyle = '#fbe0d0'; ctxA.strokeStyle = '#c24300'; ctxA.lineWidth = 3.5;
+  ctxA.beginPath();
+  if(ctxA.roundRect) ctxA.roundRect(bx - LBL/2, gy - ALT, LBL, ALT, 5);
+  else ctxA.rect(bx - LBL/2, gy - ALT, LBL, ALT);
+  ctxA.fill(); ctxA.stroke();
+
+  // DCL — forças aplicadas no centro do bloco
+  if($('showForces').checked){
+    const d = dinamica(TAP, v);
+    const fAtual = comAtrito ? d.f : 0;
+    // escala horizontal comprimida (∝ √F), para que forças pequenas continuem visíveis
+    // sem que as grandes cresçam demais; o par vertical vai em comprimento fixo
+    const LMAX = 122, FREF = 30, LV = 60;
+    const comp = FF => LMAX*Math.sqrt(Math.min(FF, FREF)/FREF);
+    const cx = bx, cy = gy - ALT/2;
+
+    const seta = (dx, dy, cor, partes, lx, ly, alin) => {
+      if(Math.hypot(dx,dy) < 4) return;
+      ctxA.strokeStyle = cor; ctxA.fillStyle = cor; ctxA.lineWidth = 3.4;
+      ctxA.beginPath(); ctxA.moveTo(cx, cy); ctxA.lineTo(cx+dx, cy+dy); ctxA.stroke();
+      const ang = Math.atan2(dy,dx), sz = 10;
+      ctxA.beginPath();
+      ctxA.moveTo(cx+dx, cy+dy);
+      ctxA.lineTo(cx+dx - sz*Math.cos(ang-0.42), cy+dy - sz*Math.sin(ang-0.42));
+      ctxA.lineTo(cx+dx - sz*Math.cos(ang+0.42), cy+dy - sz*Math.sin(ang+0.42));
+      ctxA.closePath(); ctxA.fill();
+      textoRico(ctxA, partes, cx+dx+lx, cy+dy+ly, alin,
+                '600 12.5px "Segoe UI", Arial', '600 9.5px "Segoe UI", Arial');
+    };
+    const dT = comp(TAP), dF = comp(fAtual);
+    // rótulo de T sempre fora do bloco: além da ponta, ou além da borda se a seta for curta
+    seta( dT, 0, '#2e7d32', [{t:'T = ' + fmt(TAP,1) + ' N'}], Math.max(0, LBL/2 - dT) + 8, -8, 'left');
+    if(comAtrito)
+      seta(-dF, 0, '#6a1b9a',
+           [{t:'f'}, {t: d.desliza ? 'c' : 'e', sub:true}, {t:' = ' + fmt(fAtual,1) + ' N'}],
+           dF/2, 22, 'center');
+    seta(0, -LV, '#1565c0', [{t:'N = ' + fmt(N,1) + ' N'}], 9, -6, 'left');
+    seta(0,  LV, '#6d4c41', [{t:'P = ' + fmt(N,1) + ' N'}], 9, 15, 'left');
+
+    ctxA.beginPath(); ctxA.arc(cx, cy, 4, 0, 2*Math.PI);
+    ctxA.fillStyle = '#bf360c'; ctxA.fill();
+  }
+
+  const d0 = dinamica(TAP, v);
+  const aMostra = (d0.desliza || v > 1e-4) ? d0.a : 0;
+  $('tClock').innerHTML = 'v = <b>' + fmt(v,2) + ' m/s</b> \u00A0·\u00A0 a = <b>' + fmt(aMostra,2) + ' m/s²</b>';
+}
+
+// ---------- gráfico f × T ----------
+function drawGrafico(){
+  if(!comAtrito) return;
+  const W = cvF.width, H = cvF.height;
+  const L = 74, Rm = 24, T = 30, B = 48;
+  const pw = W-L-Rm, ph = H-T-B;
+  ctxF.clearRect(0,0,W,H);
+
+  const ymax = Math.max(FEMAX, FC, 1) * 1.28;
+  const X = t => L + (t/TMAX)*pw;
+  const Y = vv => T + ph*(ymax - vv)/ymax;
+  const FT = '700 12.5px "Segoe UI", Arial', FS = '700 9.5px "Segoe UI", Arial';
+
+  ctxF.fillStyle = '#ffffff'; ctxF.fillRect(L, T, pw, ph);
+
+  // grade interna, discreta
+  ctxF.strokeStyle = '#cfd8e0'; ctxF.lineWidth = 1.2;
+  for(let i=0;i<=5;i++){
+    const yy = Y(ymax*i/5);
+    ctxF.beginPath(); ctxF.moveTo(L, yy); ctxF.lineTo(W-Rm, yy); ctxF.stroke();
+  }
+  for(let i=0;i<=6;i++){
+    const xx = X(TMAX*i/6);
+    ctxF.beginPath(); ctxF.moveTo(xx, T); ctxF.lineTo(xx, T+ph); ctxF.stroke();
+  }
+
+  // eixos: traço forte, com marcas externas e números
+  ctxF.strokeStyle = '#1e2a36'; ctxF.fillStyle = '#1e2a36'; ctxF.lineWidth = 3;
+  ctxF.beginPath();
+  ctxF.moveTo(L, T);  ctxF.lineTo(L, T+ph);  ctxF.lineTo(W-Rm, T+ph);
+  ctxF.stroke();
+  ctxF.lineWidth = 2; ctxF.font = '600 13.5px "Segoe UI", Arial';
+  for(let i=0;i<=5;i++){
+    const vv = ymax*i/5, yy = Y(vv);
+    ctxF.beginPath(); ctxF.moveTo(L-7, yy); ctxF.lineTo(L, yy); ctxF.stroke();
+    ctxF.textAlign='right'; ctxF.fillText(fmt(vv,1), L-12, yy+5);
+  }
+  for(let i=0;i<=6;i++){
+    const vv = TMAX*i/6, xx = X(vv);
+    ctxF.beginPath(); ctxF.moveTo(xx, T+ph); ctxF.lineTo(xx, T+ph+7); ctxF.stroke();
+    ctxF.textAlign='center'; ctxF.fillText(fmt(vv,0), xx, T+ph+25);
+  }
+
+  // identificação dos eixos
+  ctxF.font = '700 16px "Segoe UI", Arial'; ctxF.textAlign='left';
+  ctxF.fillText('Força de atrito, f (N)', L - 6, 20);
+  ctxF.textAlign='center'; ctxF.fillText('Força aplicada, T (N)', L+pw/2, H-9);
+
+  ctxF.save();
+  ctxF.beginPath(); ctxF.rect(L,T,pw,ph); ctxF.clip();
+
+  const marca = (val, sub, cor) => {
+    ctxF.setLineDash([7,5]); ctxF.strokeStyle = cor; ctxF.lineWidth = 2;
+    ctxF.beginPath(); ctxF.moveTo(L, Y(val)); ctxF.lineTo(W-Rm, Y(val)); ctxF.stroke();
+    ctxF.setLineDash([]);
+    ctxF.fillStyle = cor;
+    textoRico(ctxF, [{t:'μ'},{t:sub,sub:true},{t:'·N = ' + fmt(val,1) + ' N'}],
+              W-Rm-8, Y(val)-8, 'right', FT, FS);
+  };
+  marca(FEMAX, 'e', '#8a6100');
+  marca(FC,    'c', '#4a148c');
+
+  ctxF.strokeStyle = '#4a0d75'; ctxF.lineWidth = 4; ctxF.lineCap = 'round';
+  ctxF.beginPath();
+  ctxF.moveTo(X(0), Y(0));
+  ctxF.lineTo(X(Math.min(FEMAX, TMAX)), Y(Math.min(FEMAX, TMAX)));
+  ctxF.stroke();
+  if(FEMAX < TMAX){
+    ctxF.beginPath();
+    ctxF.moveTo(X(FEMAX), Y(FC)); ctxF.lineTo(X(TMAX), Y(FC));
+    ctxF.stroke();
+    ctxF.fillStyle = '#4a0d75';
+    ctxF.beginPath(); ctxF.arc(X(FEMAX), Y(FEMAX), 5.5, 0, 2*Math.PI); ctxF.fill();
+    ctxF.fillStyle = '#ffffff'; ctxF.strokeStyle = '#4a0d75'; ctxF.lineWidth = 3;
+    ctxF.beginPath(); ctxF.arc(X(FEMAX), Y(FC), 5.5, 0, 2*Math.PI); ctxF.fill(); ctxF.stroke();
+  }
+
+  const d = dinamica(TAP, v);
+  if(v > 1e-4 && FEMAX > 0.2){
+    ctxF.setLineDash([8,5]); ctxF.strokeStyle = '#8e44c4'; ctxF.lineWidth = 3;
+    ctxF.beginPath(); ctxF.moveTo(X(0), Y(FC)); ctxF.lineTo(X(FEMAX), Y(FC)); ctxF.stroke();
+    ctxF.setLineDash([]);
+  }
+
+  ctxF.setLineDash([4,4]); ctxF.strokeStyle = '#8a97a4'; ctxF.lineWidth = 1.6;
+  ctxF.beginPath(); ctxF.moveTo(X(TAP), T); ctxF.lineTo(X(TAP), T+ph); ctxF.stroke();
+  ctxF.setLineDash([]);
+  ctxF.fillStyle = '#e65100'; ctxF.strokeStyle = '#ffffff'; ctxF.lineWidth = 3;
+  ctxF.beginPath(); ctxF.arc(X(TAP), Y(d.f), 8.5, 0, 2*Math.PI); ctxF.fill(); ctxF.stroke();
+  ctxF.strokeStyle = '#bf360c'; ctxF.lineWidth = 1.5;
+  ctxF.beginPath(); ctxF.arc(X(TAP), Y(d.f), 10, 0, 2*Math.PI); ctxF.stroke();
+
+  ctxF.restore();
+  ctxF.lineCap = 'butt';
+
+  ctxF.textAlign = 'center';
+  if(FEMAX > 1.5){
+    ctxF.fillStyle = '#6d4c00'; ctxF.font = '700 13px "Segoe UI", Arial';
+    ctxF.fillText('repouso:  f = T', X(FEMAX/2), Y(0) - 13);
+  }
+  if(FEMAX < TMAX - 1.5){
+    ctxF.fillStyle = '#4a0d75';
+    textoRico(ctxF, [{t:'deslizando:  f = μ'},{t:'c',sub:true},{t:'·N'}],
+              X((FEMAX+TMAX)/2), Y(FC) + 26, 'center',
+              '700 13px "Segoe UI", Arial', '700 10px "Segoe UI", Arial');
+  }
+}
+
+// ---------- painéis ----------
+function updatePanels(){
+  $('vm').textContent  = fmt(M,1) + ' kg';
+  $('vT').textContent  = fmt(TAP,2) + ' N';
+  $('vue').textContent = fmt(UE,2);
+  $('vuc').textContent = fmt(UC,2);
+
+  $('ctrlUe').hidden = !comAtrito;
+  $('ctrlUc').hidden = !comAtrito;
+  $('etLim').hidden  = !comAtrito;
+  $('etF').hidden    = !comAtrito;
+  $('painelCadeia').hidden = !comAtrito;
+  $('painelGraf').hidden = !comAtrito;
+
+  const d = dinamica(TAP, v);
+  const f = comAtrito ? d.f : 0;
+  const Fres = TAP - f;
+  const emMovimento = v > 1e-4;
+
+  $('lblF').innerHTML = d.desliza
+    ? 'Força de atrito <i>cinética</i><br><i>f<sub>c</sub> = μ<sub>c</sub>·N</i>'
+    : 'Força de atrito <i>estática</i><br><i>f<sub>e</sub> = T</i>';
+
+  $('rLim').textContent = fmt(FEMAX,1) + ' N';
+  $('rF').textContent   = fmt(f,1) + ' N';
+
+  const st = $('status');
+  const equilibrio = emMovimento && Math.abs(Fres/M) < AEQ;
+
+  if(equilibrio){
+    st.className = 'status inercia';
+    st.innerHTML = '→ <b>Força resultante nula, e o bloco continua em movimento.</b> ' +
+      (comAtrito
+        ? 'A força aplicada apenas equilibra o atrito cinético (T = f<sub>c</sub> = ' + fmt(FC,1) + ' N): puxa-se o bloco, mas não se o acelera. '
+        : 'Nada o empurra, e ainda assim ele segue. ') +
+      'A velocidade permanece constante — nem cresce, nem diminui. É a primeira lei de Newton: repouso e movimento ' +
+      'retilíneo uniforme são o mesmo estado, e nenhum dos dois precisa de causa. As marcas do rastro, registradas em ' +
+      'intervalos de tempo iguais, passaram a sair igualmente espaçadas.';
+  } else if(emMovimento && Fres < 0){
+    st.className = 'status rep';
+    st.innerHTML = 'A resultante aponta contra o movimento: o atrito cinético (' + fmt(f,1) + ' N) supera a força aplicada. ' +
+      'O bloco desacelera e vai parar — e, uma vez parado, só volta a se mover se T ultrapassar o limiar de ' +
+      fmt(FEMAX,1) + ' N, que é maior que o atrito que acabou de freá-lo.';
+  } else if(!comAtrito){
+    st.className = TAP > 0 ? 'status ok' : 'status rep';
+    st.innerHTML = TAP > 0
+      ? '✓ Sem atrito, a única força horizontal é T: a força resultante é a própria força aplicada, e a aceleração vale T/m. ' +
+        'Com o bloco em movimento, leve T a zero e observe.'
+      : '○ Nenhuma força horizontal atua sobre o bloco. Sem movimento prévio, ele permanece em repouso.';
+  } else if(!d.desliza){
+    st.className = 'status rep';
+    st.innerHTML = '○ Em repouso: T = ' + fmt(TAP,2) + ' N não supera o limiar μ<sub>e</sub>·N = ' + fmt(FEMAX,1) + ' N. ' +
+      'O atrito estático não tem valor próprio — ajusta-se ao necessário para manter o equilíbrio, e por isso vale ' +
+      'exatamente T. Aumente T e observe o ponto subir pela reta de 45°.';
+  } else {
+    st.className = 'status ok';
+    st.innerHTML = '✓ Em movimento: o atrito é cinético e vale μ<sub>c</sub>·N = ' + fmt(FC,1) + ' N, sem depender de T. ' +
+      'Para que a velocidade fique constante, T teria de valer exatamente esses ' + fmt(FC,1) + ' N.';
+  }
+}
+
+function drawAll(){
+  drawAnim();
+  drawGrafico();
+}
+
+// ---------- animação ----------
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame === null) lastFrame = ts;
+  const dtReal = Math.min((ts - lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  passo(dtReal * (+$('speed').value));
+  updatePanels();
+  drawAll();
+  if(playing) requestAnimationFrame(frame);
+}
+
+$('btnPlay').addEventListener('click', ()=>{
+  if(playing){
+    playing = false; $('btnPlay').textContent = '▶ Continuar';
+  } else {
+    playing = true; lastFrame = null;
+    $('btnPlay').textContent = '⏸ Pausar';
+    requestAnimationFrame(frame);
+  }
+});
+$('btnReset').addEventListener('click', reiniciar);
+$('T').addEventListener('input', recompute);
+['m','ue','uc'].forEach(id => $(id).addEventListener('input', reiniciar));
+$('atrito').addEventListener('change', reiniciar);
+['showAxes','showForces'].forEach(id => $(id).addEventListener('change', drawAll));
+
+reiniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Canhão de Newton — Materiais Didáticos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --mec:#e65100; --azul:#1565c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:18px}
+  .crumbs{font-size:.92rem;margin-bottom:10px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--mec);text-decoration:underline}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:.98rem;margin-top:4px}
+  header .abrir{display:inline-block;margin-top:12px;font-size:.95rem;font-weight:600;
+    color:var(--mec);text-decoration:none;border:1px solid var(--mec);
+    border-radius:7px;padding:7px 16px;background:#fff7f2}
+  header .abrir:hover{background:#ffefe4}
+
+  details.topico{background:var(--paper);border:1px solid var(--line);
+    border-left:4px solid var(--mec);border-radius:10px;margin-bottom:14px}
+  details.topico summary{
+    cursor:pointer;padding:16px 20px;font-size:1.12rem;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:12px;user-select:none;
+  }
+  details.topico summary::-webkit-details-marker{display:none}
+  details.topico summary::before{content:'▸';color:var(--mec);font-size:1rem;
+    transition:transform .15s ease}
+  details.topico[open] summary::before{transform:rotate(90deg)}
+  details.topico summary:hover{background:#fff7f2;border-radius:10px}
+  details.topico .conteudo{padding:2px 24px 20px}
+  .conteudo p{color:var(--ink);line-height:1.65;margin-bottom:10px}
+  .conteudo p.obs{color:var(--muted);font-size:.95rem}
+  .conteudo .eqp{font-family:"Cambria Math",Georgia,serif;font-size:1.05rem;
+    text-align:center;color:var(--ink);margin:10px 0 12px;line-height:1.8}
+  .conteudo table.tab{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:.94rem}
+  .conteudo table.tab th{text-align:left;font-weight:600;color:var(--ink);
+    border-bottom:2px solid var(--mec);padding:6px 8px}
+  .conteudo table.tab td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--ink)}
+  .conteudo table.tab td:last-child{color:var(--muted);font-size:.92rem}
+  .conteudo h4{font-size:1.0rem;font-weight:600;margin:14px 0 6px}
+  .conteudo blockquote{border-left:3px solid var(--line);padding:2px 0 2px 16px;margin:12px 0;
+    color:var(--muted);font-style:italic;line-height:1.6;font-size:.96rem}
+
+  .atv{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px}
+  .atv h3{font-size:1.0rem;font-weight:600;margin-bottom:6px}
+  .atv p{font-size:.96rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+  .atv p:last-child{margin-bottom:0}
+  .atv .tag{display:inline-block;font-size:.8rem;font-weight:600;color:var(--azul);
+    background:#eef4fb;border-radius:5px;padding:2px 8px;margin-bottom:8px}
+  footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    details.topico summary::before{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumbs"><a href="index.html">← Voltar ao catálogo SimFis</a></div>
+    <h1>O canhão de Newton — Materiais didáticos</h1>
+    <p class="sub">Clique em um tópico para abrir a descrição da simulação, os roteiros de experimentos simulados e as estratégias de uso em resolução de problemas.</p>
+    <a class="abrir" href="canhao_de_newton.html">Abrir simulação →</a>
+  </header>
+
+  <details class="topico">
+    <summary>Descrição da simulação</summary>
+    <div class="conteudo">
+      <h4>O que a simulação apresenta</h4>
+      <p>Um projétil é lançado horizontalmente do alto de uma montanha, a 1000 km de altitude, com velocidade escolhida pelo estudante. A partir daí só a gravidade age. Não há atmosfera, não há propulsão, não há mais nada a ajustar: um único controle, uma única força.</p>
+      <p>O recurso central não é o lançamento isolado, e sim o <b>acúmulo</b>. Cada trajetória permanece na tela, rotulada com a velocidade que a produziu, de modo que a sequência inteira pode ser lida de uma vez — a queda curta perto da montanha, o arco que se alonga, a curva que contorna o globo, o círculo, a elipse que se estica e, por fim, a curva que se abre e não volta. É o conjunto que constitui o argumento, não cada curva.</p>
+      <p>A execução termina de duas maneiras apenas: o projétil atinge a superfície, ou sai do campo de visão. <b>Uma órbita fechada não termina</b> — completada a primeira volta, o traçado já está inteiro e o projétil continua a percorrê-lo indefinidamente, como faria de fato. É o comportamento certo para o argumento: o que a figura de Newton afirma não é que o corpo dá uma volta, é que ele não para nunca mais.</p>
+      <p class="obs">O campo de visão se ajusta sozinho para acomodar a maior trajetória já traçada, e as anteriores são redesenhadas na nova escala. Por isso as primeiras curvas parecem encolher à medida que a exploração avança: elas não mudaram, o mundo em volta é que ficou maior.</p>
+
+      <h4>A construção de Newton</h4>
+      <p>A figura não é uma invenção didática posterior. Está no <i>De mundi systemate</i>, o tratado que Newton escreveu como versão acessível do Livro III dos <i>Principia</i>, e o desenho original mostra uma montanha absurdamente alta com uma família de curvas rotuladas D, E, F, G saindo do mesmo ponto. O argumento é de continuidade:</p>
+      <blockquote>… quanto maior a velocidade com que é projetado, mais longe vai antes de cair à Terra. Podemos supor, portanto, que a velocidade seja aumentada de modo que descreveria um arco de 1, 2, 5, 500, 1000 milhas antes de chegar à Terra, até que, ultrapassando os limites da Terra, ela passe ao espaço sem tocá-la.</blockquote>
+      <p>O que a passagem faz é dissolver uma fronteira que parecia natural. Antes dela, movimento de projétil e movimento celeste eram categorias distintas — uma coisa é uma pedra caindo, outra é a Lua girando. Depois dela, são o mesmo movimento com velocidades diferentes, e a Lua está permanentemente caindo em direção à Terra sem nunca chegar, porque a superfície se curva sob ela na mesma medida.</p>
+      <p class="obs">Vale registrar em aula, junto com a charge da maçã, que a figura do canhão é a formulação do próprio Newton, e não uma reconstrução posterior. A maçã é anedota de duvidosa exatidão histórica e veicula uma imagem enganosa de como a ciência se faz; o canhão é argumento publicado.</p>
+
+      <h4>Modelo físico</h4>
+      <p>A única força é a atração gravitacional, dirigida ao centro da Terra:</p>
+      <p class="eqp">F = G·M·m / r² &nbsp;&nbsp;→&nbsp;&nbsp; a = GM / r² &nbsp;&nbsp; (independente de m)</p>
+      <p>Que a massa do projétil não apareça na aceleração é o mesmo fato que faz todos os corpos caírem juntos, e vale a pena explicitá-lo: <b>a simulação não pergunta a massa do projétil porque ela não faz diferença alguma</b>. Uma bala de canhão e a Lua, lançadas com a mesma velocidade do mesmo ponto, descreveriam a mesma trajetória.</p>
+      <p>Sendo a força central, o momento angular se conserva, e a trajetória é plana e cônica. A energia específica determina qual cônica:</p>
+      <p class="eqp">ε = v²/2 − GM/r</p>
+      <p>Com ε &lt; 0 a órbita é uma <b>elipse</b> fechada, com a Terra em um dos focos; com ε = 0, uma <b>parábola</b>; com ε &gt; 0, uma <b>hipérbole</b>. Nos dois últimos casos o projétil não retorna. A simulação exibe a excentricidade calculada e classifica o resultado na faixa de status.</p>
+      <p class="obs">A integração é feita por Verlet de velocidade, com passo de 0,5 s. É um método simplético: em vez de acumular erro de energia volta após volta, ele o mantém oscilando em torno do valor correto. Isso é o que permite deixar a órbita rodando indefinidamente sem que ela espirale para dentro ou para fora — depois de vinte voltas o desvio relativo de energia continua na ordem de 10<sup>−14</sup>, e o projétil repassa pelo ponto de lançamento com erro de poucos quilômetros em 7371. Um integrador de Euler, no mesmo passo, teria arruinado a órbita bem antes disso.</p>
+
+      <h4>Os dois valores que o estudante deve encontrar</h4>
+      <p>A simulação não marca nenhuma velocidade especial no controle — encontrá-las é o trabalho. São duas, e têm naturezas diferentes.</p>
+      <p>A <b>velocidade circular</b> é aquela em que a órbita fecha sem perigeu nem apogeu distintos. Vem de igualar a aceleração gravitacional à aceleração centrípeta necessária:</p>
+      <p class="eqp">GM/r² = v²/r &nbsp;&nbsp;→&nbsp;&nbsp; v<sub>circ</sub> = √(GM/r)</p>
+      <p>A <b>velocidade de escape</b> é aquela em que a energia total se anula — energia cinética suficiente para vencer todo o poço gravitacional:</p>
+      <p class="eqp">v²/2 = GM/r &nbsp;&nbsp;→&nbsp;&nbsp; v<sub>esc</sub> = √(2GM/r) = √2 · v<sub>circ</sub></p>
+      <p>A relação √2 entre as duas é um bom achado para o estudante: ela não depende da altitude nem do corpo central. Vale em torno da Terra, do Sol ou de qualquer massa.</p>
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Valor (r = 7371 km)</th><th>Como reconhecer na simulação</th></tr>
+        <tr><td>Menor velocidade que não cai</td><td>7,08 km/s = 25 490 km/h</td><td>a trajetória passa rente à superfície</td></tr>
+        <tr><td>Velocidade circular</td><td>7,35 km/s = 26 470 km/h</td><td>perigeu e apogeu iguais, excentricidade 0,000</td></tr>
+        <tr><td>Velocidade de escape</td><td>10,40 km/s = 37 440 km/h</td><td>apogeu deixa de existir; a curva se abre</td></tr>
+        <tr><td>Período da órbita circular</td><td>105,0 min</td><td>cartão de período após a volta completa</td></tr>
+      </table>
+      <p class="obs">A simulação exibe as velocidades em <b>km/h</b> por padrão, unidade em que os valores são mais palpáveis — 26 470 km/h diz mais do que 7,35 km/s a quem está começando. Um seletor permite passar a km/s, e convém usá-lo nos roteiros que pedem para calcular √(GM/r), já que essa expressão devolve metros por segundo.</p>
+      <p class="obs">Esses números não são os 7,91 e 11,19 km/s dos livros, e a diferença é instrutiva: aqueles valem para r igual ao raio da Terra, e aqui se lança de 1000 km acima da superfície. Ambos escalam com 1/√r, e o estudante pode verificar a razão. A altitude foi escolhida por motivo prático: a 100 km, a faixa entre "cai" e "orbita" teria apenas 31 m/s de largura — três posições do controle, impossível de explorar. A 1000 km ela se abre para 273 m/s.</p>
+
+      <h4>A conta de Newton, sem cálculo nenhum</h4>
+      <p>Há um caminho para a velocidade orbital que usa apenas geometria elementar, e é provavelmente o mais convincente que se pode oferecer a um estudante de primeiro período. Um corpo em queda percorre, no primeiro segundo,</p>
+      <p class="eqp">h = ½·g·t² = ½ · 9,82 · 1² = 4,91 m</p>
+      <p>Por outro lado, a superfície da Terra é curva: quem se desloca horizontalmente uma distância x afasta-se da tangente por uma flecha h, e para x muito menor que o raio vale h ≈ x²/2R. Igualando as duas quedas:</p>
+      <p class="eqp">x = √(2·R·h) = √(2 · 6 371 000 · 4,91) ≈ 7,91 km</p>
+      <p>Ou seja: quem avança 7,91 km por segundo cai 4,91 m no mesmo segundo em que o chão foge 4,91 m sob seus pés. <b>Cai para sempre, e nunca chega.</b> O valor coincide, como deve, com √(g·R) = 7,910 km/s — dois caminhos independentes até o mesmo número, um deles sem usar nada além da flecha de um arco.</p>
+
+      <h4>A "parábola" que não era parábola</h4>
+      <p>Um resultado colateral da simulação merece ser explorado, porque corrige algo que os estudantes acabaram de aprender. No lançamento de projéteis próximo à superfície, a trajetória é tratada como parábola — e a simulação <i>Lançamento de corpos</i> a trata assim. Mas aqui, com a mesma física e sem aproximação alguma, todas as trajetórias que caem de volta são <b>arcos de elipse</b>, com um dos focos no centro da Terra.</p>
+      <p>Não há contradição: a parábola é o limite da elipse quando o alcance é pequeno diante do raio da Terra, isto é, quando o campo gravitacional pode ser tratado como uniforme e paralelo. Para um tiro de artilharia a diferença é irrelevante; para um míssil intercontinental, não. A simulação torna esse limite visível ao mostrar o que acontece quando ele deixa de valer, e é um bom momento para discutir o que significa uma aproximação ter <i>domínio de validade</i>.</p>
+
+      <h4>O teste da Lua</h4>
+      <p>O argumento do canhão é qualitativo. O que o transformou em ciência foi a verificação numérica que Newton fez em seguida, e que pode ser reproduzida em aula em cinco minutos. Se a mesma lei governa a maçã e a Lua, e se a atração cai com 1/r², então a aceleração da Lua deve ser a da superfície dividida pelo quadrado da razão de distâncias. A Lua está a 384 400 km, ou 60,34 raios terrestres:</p>
+      <p class="eqp">a<sub>Lua</sub> = g / 60,34² = 9,82 / 3641 = 2,70 × 10<sup>−3</sup> m/s²</p>
+      <p>Independentemente, da cinemática do movimento circular com o período sideral de 27,32 dias:</p>
+      <p class="eqp">a = 4π²r / T² = 2,72 × 10<sup>−3</sup> m/s²</p>
+      <p>Dois caminhos completamente distintos — um partindo da queda de uma pedra na Terra, outro do tempo que a Lua leva para dar uma volta — chegam ao mesmo número com menos de 1% de diferença. É essa concordância, e não a maçã, que sustenta a lei da gravitação universal.</p>
+
+      <h4>Parâmetros da simulação</h4>
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Valor</th><th>Observação</th></tr>
+        <tr><td>Velocidade de lançamento v<sub>0</sub></td><td>0 a 12,00 km/s (43 200 km/h), passo 0,01</td><td>único controle; sempre horizontal</td></tr>
+        <tr><td>Unidade de velocidade</td><td>km/h (padrão) ou km/s</td><td>seletor na barra de opções</td></tr>
+        <tr><td>Altitude do lançamento</td><td>1000 km (fixa)</td><td>escolhida pela largura da janela orbital</td></tr>
+        <tr><td>Raio da Terra</td><td>6371 km</td><td>impacto quando r ≤ R</td></tr>
+        <tr><td>GM da Terra</td><td>3,986 × 10<sup>14</sup> m³/s²</td><td>g na superfície = 9,82 m/s²</td></tr>
+        <tr><td>Campo de visão</td><td>até 6 raios terrestres</td><td>trajetórias que o ultrapassam são interrompidas</td></tr>
+        <tr><td>Fim da execução</td><td>impacto ou saída do campo</td><td>órbitas fechadas seguem indefinidamente</td></tr>
+      </table>
+
+      <h4>Hipóteses e limitações</h4>
+      <p class="obs">Não há atmosfera. Um projétil real lançado a 7 km/s a 1000 km de altitude atravessaria uma rarefação suficiente para que o arraste fosse desprezível em uma volta, mas não em muitas — satélites em órbita baixa reentram por essa razão. A Terra é tratada como esfera de massa puntiforme, sem achatamento e sem irregularidades de campo; não gira, de modo que o impulso da rotação terrestre, que os lançamentos reais aproveitam, não existe aqui. Não há Lua, Sol nem qualquer terceiro corpo: o problema é estritamente de dois corpos, e o mais massivo está fixo.</p>
+      <p class="obs">A montanha está grosseiramente fora de escala — 1000 km desenhados como um pico visível são cerca de 15% do raio terrestre. É licença gráfica deliberada, herdada da figura original de Newton, e convém dizer isso aos estudantes: sem ela, ou não se vê a montanha, ou não se vê a órbita.</p>
+      <p class="obs">O lançamento é sempre horizontal e sempre do mesmo ponto. É uma restrição, não uma omissão: mantém o problema sendo <i>um lançamento de projétil com uma variável</i>, que é a forma do argumento de Newton, em vez de um laboratório geral de mecânica celeste. Trajetórias que ultrapassam seis raios terrestres são interrompidas por limite de campo, e nesse caso a simulação distingue, pela energia, se a órbita ainda era fechada ou se houve escape de fato.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Experimentos simulados</summary>
+    <div class="conteudo">
+      <p>Os roteiros 1 a 3 formam a sequência principal e reconstroem a figura de Newton. Os demais são independentes.</p>
+      <div class="atv">
+        <span class="tag">Roteiro 1</span>
+        <h3>Refazer a figura de Newton</h3>
+        <p>Sem limpar a tela, lançar sucessivamente com 3, 5, 6, 6,5 e 7 km/s, observando onde cada projétil atinge o solo. Descrever o que acontece com o ponto de impacto à medida que a velocidade cresce. Formular, antes de continuar, a pergunta que Newton formulou: existe uma velocidade a partir da qual o projétil deixa de atingir o solo? Se existe, o que a determina?</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 2</span>
+        <h3>Encontrar a velocidade orbital</h3>
+        <p>Por tentativas, localizar a menor velocidade com que o projétil completa a volta sem tocar a superfície, e depois a velocidade em que a órbita fica circular — reconhecível pela igualdade entre perigeu e apogeu e pela excentricidade nula. Anotar os dois valores. Em seguida, deduzir v = √(GM/r) igualando a atração gravitacional à força centrípeta, calcular para r = 7371 km e comparar com o valor encontrado na tela.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 3</span>
+        <h3>Passar do círculo à fuga</h3>
+        <p>A partir da órbita circular, aumentar a velocidade em degraus e registrar o apogeu de cada lançamento. Construir a tabela de v₀ contra altitude do apogeu e observar como ela dispara. Localizar a velocidade a partir da qual não há mais apogeu. Verificar que essa velocidade é √2 vezes a circular e explicar por quê, a partir da condição de energia total nula.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 4</span>
+        <h3>Onde fica o outro foco</h3>
+        <p>Escolher um lançamento claramente elíptico, com apogeu bem maior que o perigeu. Localizar na tela o centro da Terra — que é um dos focos — e determinar, por medida sobre a figura, onde está o outro. Verificar que o eixo maior é a soma perigeu + apogeu (mais dois raios terrestres) e conferir com os cartões. Discutir por que a primeira lei de Kepler, obtida por observação dos planetas, aparece aqui como consequência da lei do inverso do quadrado.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 5</span>
+        <h3>Velocidade e distância ao longo de uma órbita</h3>
+        <p>Com uma elipse bem alongada e o ritmo da animação no mínimo, deixar o projétil dar várias voltas e acompanhar simultaneamente a altitude e a velocidade indicadas na barra superior. Descrever em palavras a relação entre as duas. Identificar onde o projétil vai mais depressa e onde vai mais devagar, e relacionar com a segunda lei de Kepler e com a conservação da energia.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 6</span>
+        <h3>A conta que dispensa a simulação</h3>
+        <p>Fora do computador: calcular quanto um corpo cai no primeiro segundo, calcular que distância horizontal corresponde a uma flecha igual sobre uma esfera de 6371 km de raio, e concluir a velocidade orbital rasante. Comparar com √(gR). Só então voltar à simulação e verificar que o valor encontrado nela é menor, por se lançar de 1000 km de altitude, e conferir se a razão entre os dois é a esperada.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Estratégias para resolução de problemas</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Estratégia 1</span>
+        <h3>Prever — observar — explicar</h3>
+        <p>Antes de cada lançamento da sequência, o estudante marca no desenho onde acredita que o projétil vai cair. O erro produtivo aqui é sistemático e vale deixar acontecer: quase todos subestimam grosseiramente a velocidade necessária para orbitar, porque a intuição extrapola linearmente a partir de tiros curtos.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 2</span>
+        <h3>Duas rotas até a mesma grandeza</h3>
+        <p>A velocidade orbital pode ser obtida por três caminhos independentes: igualando gravitação e força centrípeta, pela geometria da flecha do arco, e por tentativa na simulação. A concordância entre eles é o que dá crédito ao modelo. Vale montar o mesmo exercício para a aceleração da Lua, pelos dois caminhos do teste de Newton.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 3</span>
+        <h3>Classificar antes de calcular</h3>
+        <p>Diante de um problema de órbita, decidir primeiro o sinal da energia total: negativa é elipse, nula é parábola, positiva é hipérbole. A classificação exige uma conta de uma linha e determina que perguntas fazem sentido — não adianta procurar apogeu ou período de uma trajetória aberta.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 4</span>
+        <h3>Testar o domínio de validade</h3>
+        <p>Sempre que um problema tratar a trajetória de um projétil como parábola, perguntar: qual o alcance, comparado ao raio da Terra? A aproximação de campo uniforme é excelente para alguns quilômetros e ruim para alguns milhares. Reconhecer onde uma fórmula deixa de valer é tão importante quanto saber aplicá-la.</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Material didático de uso livre para fins educacionais — SimFis, Grupo de Pesquisa
+    Espaços e Recursos Alternativos de Ensino e Aprendizagem (CNPq), Departamento de
+    Física e Química, ICEI, PUC Minas.
+  </footer>
+</div>
+</body>
+</html>

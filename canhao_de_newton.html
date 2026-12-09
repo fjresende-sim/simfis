@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Canhão de Newton</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --cv:#e65100;   /* projétil / trajetória atual */
+    --terra:#1565c0;
+    --ok:#2e7d32; --warn:#b71c1c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button:disabled{opacity:.45;cursor:default}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  button.sec:hover{background:#eef1f4}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.98rem}
+  .playbar .t b{color:var(--ink)}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1.1rem}
+  input[type=range]{width:100%;accent-color:#e65100;height:26px}
+  .toggles{display:flex;gap:26px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center;justify-content:space-between}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+  .fixinfo{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted);line-height:1.6}
+  .fixinfo b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  .res .lbl{font-size:.86rem;color:var(--muted);margin-bottom:3px}
+  .res .val{font-size:1.28rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .status{margin-top:14px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500;line-height:1.5}
+  .status.neutro{background:#eef1f4;color:var(--muted)}
+  .status.impacto{background:#fff3e0;color:#8a4500}
+  .status.orbita{background:#e8f5e9;color:var(--ok)}
+  .status.circ{background:#e3f2fd;color:#0d47a1}
+  .status.escapa{background:#f3e5f5;color:#4a148c}
+  sub{font-size:.70em;margin-left:-1px;vertical-align:-.28em;line-height:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>O canhão de Newton</h1>
+    <p>Um projétil é lançado horizontalmente do alto de uma montanha. Aumente a velocidade de lançamento e acompanhe o que acontece com a trajetória: as curvas anteriores permanecem na tela, para que a sequência inteira possa ser lida de uma vez.</p>
+  </header>
+
+  <div class="panel">
+    <div class="playbar">
+      <button id="btnLancar">▶ Lançar</button>
+      <button id="btnPausa" class="sec" disabled>⏸ Pausar</button>
+      <button id="btnLimpar" class="sec">Limpar trajetórias</button>
+      <span class="t" id="tClock">altitude = <b>1000 km</b> &nbsp;·&nbsp; v = <b>0 km/h</b></span>
+    </div>
+    <canvas id="cv" width="1000" height="660"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="ctrl">
+      <label><span>Velocidade de lançamento v<sub>0</sub></span> <b id="vv">18 000 km/h</b></label>
+      <input type="range" id="v0" min="0" max="12" step="0.01" value="5">
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="showVec"> Mostrar velocidade e força gravitacional</label>
+      <label><input type="checkbox" id="showRot" checked> Rotular as trajetórias</label>
+      <div class="speedrow">
+        <label for="unid">Unidade de velocidade</label>
+        <select id="unid">
+          <option value="kmh" selected>km/h</option>
+          <option value="kms">km/s</option>
+        </select>
+      </div>
+      <div class="speedrow">
+        <label for="speed">Ritmo da animação</label>
+        <select id="speed">
+          <option value="0.5">½×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </div>
+    </div>
+    <div class="fixinfo">Lançamento horizontal a <b>1000 km</b> de altitude, sem atmosfera. Terra: raio <b>6371 km</b>, GM = <b>3,986 × 10<sup>14</sup> m³/s²</b>. A montanha está fora de escala — é licença gráfica, como na figura original de Newton.</div>
+  </div>
+
+  <div class="panel">
+    <div class="results">
+      <div class="res"><div class="lbl">Altitude do perigeu</div><div class="val" id="rPer">—</div></div>
+      <div class="res"><div class="lbl">Altitude do apogeu</div><div class="val" id="rApo">—</div></div>
+      <div class="res"><div class="lbl">Excentricidade</div><div class="val" id="rEcc">—</div></div>
+      <div class="res"><div class="lbl">Período</div><div class="val" id="rPer2">—</div></div>
+    </div>
+    <div class="status neutro" id="status">Escolha uma velocidade e lance. Comece com valores pequenos e vá aumentando.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+const cv = $('cv'), ctx = cv.getContext('2d');
+
+// velocidade em m/s, formatada na unidade escolhida
+const velo = v => $('unid').value === 'kmh'
+  ? fmt(v*3.6, 0) + ' km/h'
+  : fmt(v/1000, 2) + ' km/s';
+
+// ---------- constantes físicas ----------
+const MU   = 3.986004418e14;   // m³/s² — GM da Terra
+const RE   = 6.371e6;          // m
+const ALT0 = 1.0e6;            // m — altitude do canhão
+const R0   = RE + ALT0;
+const RVIEW= 6*RE;             // m — raio máximo do campo de visão
+const DT   = 0.5;              // s — passo de integração
+const DUR  = 14;               // s reais que um lançamento deve durar em 1×
+let   TS   = 320;              // s de simulação por segundo real — ajustado a cada lançamento
+
+// ---------- estado ----------
+let x=0, y=0, vx=0, vy=0;          // mundo: origem no centro da Terra, y para cima
+let voando = false, lastFrame = null;
+let atual = null;                   // {v0, pts:[], destino}
+let guardadas = [];                 // trajetórias anteriores
+let anguloAcum = 0, angAnt = 0;
+let viewMax = 1.25*R0;
+
+// ---------- órbita analítica ----------
+function orbita(v0){
+  const eps = v0*v0/2 - MU/R0;      // energia específica
+  const L   = R0*v0;                // momento angular específico (lançamento perpendicular)
+  if(eps >= -1e-9) return {ligada:false, eps, e: Math.sqrt(Math.max(0,1+2*eps*L*L/(MU*MU)))};
+  const a = -MU/(2*eps);
+  const e = Math.sqrt(Math.max(0, 1 + 2*eps*L*L/(MU*MU)));
+  return {ligada:true, a, e, rp:a*(1-e), ra:a*(1+e), Tp:2*Math.PI*Math.sqrt(a*a*a/MU), eps};
+}
+
+function escalaAlvo(){
+  let m = 1.25*R0;
+  guardadas.concat(atual ? [atual] : []).forEach(t => { if(t.rmax > m) m = t.rmax*1.08; });
+  const o = orbita(+$('v0').value*1000);
+  const prev = o.ligada ? o.ra*1.08 : RVIEW;
+  if(prev > m) m = prev;
+  return Math.min(m, RVIEW*1.02);
+}
+
+// Percorre o voo em silêncio, só para saber quanto ele dura. É barato — algumas
+// dezenas de milhares de passos — e permite que todo lançamento leve o mesmo tempo
+// de tela, seja um impacto de 12 minutos ou uma elipse de 3 horas.
+function duracaoDoVoo(v0){
+  let px = 0, py = R0, pvx = v0, pvy = 0, t = 0;
+  let ang = Math.atan2(py, px), acum = 0;
+  for(let i = 0; i < 400000; i++){
+    let [ax, ay] = acel(px, py);
+    px += pvx*DT + 0.5*ax*DT*DT;
+    py += pvy*DT + 0.5*ay*DT*DT;
+    const [a2, b2] = acel(px, py);
+    pvx += 0.5*(ax + a2)*DT; pvy += 0.5*(ay + b2)*DT;
+    t += DT;
+    const r = Math.hypot(px, py);
+    if(r <= RE || r > RVIEW) return t;
+    const na = Math.atan2(py, px);
+    let d = na - ang;
+    if(d >  Math.PI) d -= 2*Math.PI;
+    if(d < -Math.PI) d += 2*Math.PI;
+    acum += d; ang = na;
+    if(Math.abs(acum) >= 2*Math.PI) return t;
+  }
+  return t;
+}
+
+// ---------- ciclo de vida de um lançamento ----------
+function lancar(){
+  const v0 = +$('v0').value*1000;
+  TS = Math.max(40, duracaoDoVoo(v0)/DUR);
+  if(atual) guardadas.push(atual);
+  x = 0; y = R0; vx = v0; vy = 0;
+  anguloAcum = 0; angAnt = Math.atan2(y, x);
+  atual = {v0, pts:[{x, y}], destino:null, fechou:false, rmax:R0};
+  viewMax = escalaAlvo();
+  voando = true; lastFrame = null;
+  $('btnPausa').disabled = false;
+  $('btnPausa').textContent = '⏸ Pausar';
+  updatePanels();
+  requestAnimationFrame(frame);
+}
+
+// Uma volta completa fecha a curva, mas não interrompe o movimento: a partir daí
+// o projétil continua percorrendo a mesma elipse, e só deixamos de acrescentar
+// pontos ao traçado, que já está inteiro.
+function fecharOrbita(){
+  atual.fechou = true;
+  atual.destino = 'volta';
+  updatePanels();
+}
+
+function encerrar(destino){
+  voando = false;
+  atual.destino = destino;
+  $('btnPausa').disabled = true;
+  $('btnPausa').textContent = '⏸ Pausar';
+  updatePanels();
+  desenhar();
+}
+
+// ---------- integração (Verlet de velocidade) ----------
+function acel(px, py){
+  const r2 = px*px + py*py, r = Math.sqrt(r2), k = -MU/(r2*r);
+  return [k*px, k*py];
+}
+
+function integrar(dt){
+  let [ax, ay] = acel(x, y);
+  x += vx*dt + 0.5*ax*dt*dt;
+  y += vy*dt + 0.5*ay*dt*dt;
+  const [ax2, ay2] = acel(x, y);
+  vx += 0.5*(ax + ax2)*dt;
+  vy += 0.5*(ay + ay2)*dt;
+
+  const r = Math.hypot(x, y);
+  if(r > atual.rmax) atual.rmax = r;
+
+  // ângulo varrido, para encerrar após uma volta completa
+  const ang = Math.atan2(y, x);
+  let d = ang - angAnt;
+  if(d >  Math.PI) d -= 2*Math.PI;
+  if(d < -Math.PI) d += 2*Math.PI;
+  anguloAcum += d; angAnt = ang;
+
+  if(r <= RE) return 'impacto';
+  if(r >  RVIEW) return 'fora';
+  if(!atual.fechou && Math.abs(anguloAcum) >= 2*Math.PI) return 'volta';
+  return null;
+}
+
+// ---------- desenho ----------
+function projeta(){
+  const W = cv.width, H = cv.height;
+  const s = (H/2 - 18)/viewMax;
+  return {s, px: xm => W/2 + xm*s, py: ym => H/2 - ym*s};
+}
+
+function desenhar(){
+  const W = cv.width, H = cv.height;
+  const {s, px, py} = projeta();
+  ctx.clearRect(0,0,W,H);
+
+  // Terra
+  ctx.beginPath(); ctx.arc(px(0), py(0), RE*s, 0, 2*Math.PI);
+  ctx.fillStyle = '#dceaf6'; ctx.fill();
+  ctx.strokeStyle = '#4a7ea8'; ctx.lineWidth = 2; ctx.stroke();
+  // centro
+  ctx.beginPath(); ctx.arc(px(0), py(0), 3, 0, 2*Math.PI);
+  ctx.fillStyle = '#4a7ea8'; ctx.fill();
+
+  // montanha (fora de escala, como na figura de Newton)
+  const dAng = 0.075;
+  ctx.beginPath();
+  ctx.moveTo(px(RE*Math.cos(Math.PI/2 - dAng)), py(RE*Math.sin(Math.PI/2 - dAng)));
+  ctx.lineTo(px(0), py(R0));
+  ctx.lineTo(px(RE*Math.cos(Math.PI/2 + dAng)), py(RE*Math.sin(Math.PI/2 + dAng)));
+  ctx.closePath();
+  ctx.fillStyle = '#8d6e63'; ctx.fill();
+  ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // trajetórias guardadas
+  const rotular = $('showRot').checked;
+  guardadas.forEach(t => traco(t, '#8a97a4', 1.8, rotular));
+  if(atual) traco(atual, '#e65100', 2.6, rotular && !!atual.destino);
+
+  // projétil e vetores
+  if(atual){
+    const bx = px(x), by = py(y);
+    if($('showVec').checked){
+      const vmod = Math.hypot(vx, vy), r = Math.hypot(x, y);
+      const g = MU/(r*r);
+      seta(bx, by,  vx/vmod*72,  -vy/vmod*72, '#2e7d32', 'v');
+      seta(bx, by, -x/r*Math.min(72, 300*g/9.8), y/r*Math.min(72, 300*g/9.8), '#6a1b9a', 'F');
+    }
+    ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, 2*Math.PI);
+    ctx.fillStyle = '#e65100'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // escala do campo de visão
+  ctx.fillStyle = '#8a97a4'; ctx.font = '12px "Segoe UI", Arial'; ctx.textAlign = 'left';
+  ctx.fillText('campo: ' + fmt(viewMax/RE,1) + ' raios terrestres', 12, H - 12);
+}
+
+function traco(t, cor, larg, rotular){
+  const {px, py} = projeta();
+  if(t.pts.length < 2) return;
+  ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  t.pts.forEach((p,i) => i ? ctx.lineTo(px(p.x), py(p.y)) : ctx.moveTo(px(p.x), py(p.y)));
+  ctx.stroke();
+  if(!rotular) return;
+  // rótulo no ponto mais distante do lançamento — impacto, ou apogeu numa volta fechada
+  let melhor = t.pts[0], dm = -1;
+  t.pts.forEach(p => {
+    const d = Math.hypot(p.x - 0, p.y - R0);
+    if(d > dm){ dm = d; melhor = p; }
+  });
+  const r = Math.hypot(melhor.x, melhor.y) || 1;
+  const lx = px(melhor.x) + melhor.x/r*16, ly = py(melhor.y) - melhor.y/r*16;
+  ctx.fillStyle = '#5c6b7a'; ctx.font = '600 12.5px "Segoe UI", Arial';
+  ctx.textAlign = melhor.x >= 0 ? 'left' : 'right';
+  ctx.fillText(velo(t.v0), lx, ly + 4);
+}
+
+function seta(x0, y0, dx, dy, cor, rot){
+  if(Math.hypot(dx,dy) < 6) return;
+  ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0+dx, y0+dy); ctx.stroke();
+  const a = Math.atan2(dy, dx), sz = 8;
+  ctx.beginPath();
+  ctx.moveTo(x0+dx, y0+dy);
+  ctx.lineTo(x0+dx - sz*Math.cos(a-0.42), y0+dy - sz*Math.sin(a-0.42));
+  ctx.lineTo(x0+dx - sz*Math.cos(a+0.42), y0+dy - sz*Math.sin(a+0.42));
+  ctx.closePath(); ctx.fill();
+  ctx.font = '700 13px "Segoe UI", Arial'; ctx.textAlign = 'center';
+  ctx.fillText(rot, x0+dx+dx*0.13, y0+dy+dy*0.13 + 4);
+}
+
+// ---------- painéis ----------
+function updatePanels(){
+  $('vv').textContent = velo(+$('v0').value*1000);
+  const v0 = atual ? atual.v0 : +$('v0').value*1000;
+  const destino = atual ? atual.destino : null;
+  const o = orbita(v0);
+
+  if(!o.ligada){
+    $('rPer').textContent = fmt(ALT0/1e3,0) + ' km';
+    $('rApo').textContent = '∞';
+    $('rEcc').textContent = fmt(o.e,3);
+    $('rPer2').textContent = '—';
+  } else {
+    const alt = r => (r - RE)/1e3;
+    $('rPer').textContent = alt(o.rp) < 0 ? 'abaixo da superfície' : fmt(alt(o.rp),0) + ' km';
+    $('rApo').textContent = fmt(alt(o.ra),0) + ' km';
+    $('rEcc').textContent = fmt(o.e,3);
+    $('rPer2').textContent = fmt(o.Tp/60,1) + ' min';
+  }
+
+  const st = $('status');
+  if(!atual){
+    st.className = 'status neutro';
+    st.textContent = 'Escolha uma velocidade e lance. Comece com valores pequenos e vá aumentando.';
+    return;
+  }
+  if(destino === null){
+    st.className = 'status neutro';
+    st.textContent = 'Em voo a ' + velo(v0) + '.';
+    return;
+  }
+  if(destino === 'impacto'){
+    st.className = 'status impacto';
+    st.innerHTML = 'O projétil caiu. A trajetória é um arco de <b>elipse</b> cujo perigeu ficaria dentro da Terra — ' +
+      'a superfície interrompeu o movimento antes que ele chegasse lá. Não é uma parábola: parece uma, porque o trecho ' +
+      'percorrido é pequeno diante do tamanho da Terra.';
+  } else if(destino === 'volta' && o.e < 0.012){
+    st.className = 'status circ';
+    st.innerHTML = '<b>Órbita circular — e o movimento não termina mais.</b> O projétil voltou ao ponto de partida com a ' +
+      'mesma velocidade e recomeçou, e assim seguirá indefinidamente, porque nada o freia. Ele não parou de cair em ' +
+      'momento algum: cai o tempo todo, e a superfície da Terra se curva sob ele exatamente na mesma medida. É a ' +
+      'passagem que Newton procurava — a maçã e a Lua fazem a mesma coisa.';
+  } else if(destino === 'volta'){
+    st.className = 'status orbita';
+    st.innerHTML = 'Órbita fechada: uma <b>elipse</b> com a Terra em um dos focos, percorrida indefinidamente. ' +
+      (v0 > Math.sqrt(MU/R0)
+        ? 'Como a velocidade excede a da órbita circular, o ponto de lançamento virou o <b>perigeu</b>, e o apogeu foi para o lado oposto.'
+        : 'O ponto de lançamento é o <b>apogeu</b>: o projétil desce, ganha velocidade, contorna a Terra e sobe de volta.');
+  } else if(destino === 'fora'){
+    st.className = o.ligada ? 'status orbita' : 'status escapa';
+    st.innerHTML = o.ligada
+      ? 'A órbita continua fechada, mas o apogeu está muito além do campo de visão. Ainda é uma elipse — o projétil voltaria.'
+      : '<b>O projétil escapou.</b> A energia total deixou de ser negativa: a trajetória é aberta (' +
+        (o.e < 1.001 ? 'parábola' : 'hipérbole') + ') e ele não retorna. Nenhuma órbita o prende mais à Terra.';
+  }
+}
+
+// ---------- animação ----------
+function frame(ts){
+  if(!voando) return;
+  if(lastFrame === null) lastFrame = ts;
+  const dtReal = Math.min((ts - lastFrame)/1000, 0.05);
+  lastFrame = ts;
+
+  const alvo = dtReal * TS * (+$('speed').value);
+  const n = Math.min(Math.ceil(alvo/DT), 6000);
+  let fim = null;
+  for(let i=0; i<n; i++){
+    const ev = integrar(DT);
+    if(ev === 'volta'){ fecharOrbita(); continue; }
+    if(ev){ fim = ev; break; }
+    if(!atual.fechou && i % 6 === 0) atual.pts.push({x, y});
+  }
+  if(!atual.fechou) atual.pts.push({x, y});
+
+  const r = Math.hypot(x, y);
+  $('tClock').innerHTML = 'altitude = <b>' + fmt((r-RE)/1e3,0) + ' km</b> \u00A0·\u00A0 v = <b>' +
+                          velo(Math.hypot(vx,vy)) + '</b>';
+  desenhar();
+  if(fim){ encerrar(fim); return; }
+  requestAnimationFrame(frame);
+}
+
+// ---------- eventos ----------
+$('btnLancar').addEventListener('click', lancar);
+$('btnPausa').addEventListener('click', ()=>{
+  if(voando){
+    voando = false; $('btnPausa').textContent = '▶ Retomar';
+  } else {
+    voando = true; lastFrame = null;
+    $('btnPausa').textContent = '⏸ Pausar';
+    requestAnimationFrame(frame);
+  }
+});
+$('btnLimpar').addEventListener('click', ()=>{
+  guardadas = []; atual = null; voando = false;
+  $('btnPausa').disabled = true;
+  $('btnPausa').textContent = '⏸ Pausar';
+  viewMax = escalaAlvo();
+  updatePanels();
+  $('tClock').innerHTML = 'altitude = <b>1000 km</b> \u00A0·\u00A0 v = <b>' + velo(0) + '</b>';
+  desenhar();
+});
+$('v0').addEventListener('input', ()=>{
+  $('vv').textContent = velo(+$('v0').value*1000);
+  if(!atual){ viewMax = escalaAlvo(); updatePanels(); desenhar(); }
+});
+['showVec','showRot'].forEach(id => $(id).addEventListener('change', desenhar));
+$('unid').addEventListener('change', ()=>{ updatePanels(); desenhar(); });
+
+updatePanels();
+desenhar();
+</script>
+</body>
+</html>

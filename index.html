@@ -16,6 +16,7 @@
     --termo:#9c2f14;    /* vermelho terroso */
     --eletro:#6d4c41;   /* marrom */
     --ondas:#c98a00;    /* âmbar */
+    --exp:#00796b;      /* verde-azulado: Expfis */
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
@@ -83,6 +84,9 @@
     font-size:1.18rem;color:var(--marrom);font-style:italic;
   }
   header .desc{color:var(--muted);margin-top:10px;font-size:1.0rem;line-height:1.55}
+  .ponte{margin-top:6px;font-size:.95rem}
+  .ponte a{color:var(--exp);font-weight:600;text-decoration:none}
+  .ponte a:hover{text-decoration:underline}
   header .grupo{margin-top:14px;font-size:.92rem;color:var(--muted)}
 
   section{margin-bottom:34px}
@@ -136,14 +140,16 @@
     <p class="tagline">Simulações Interativas no Ensino de Física</p>
     <p class="desc">Simulações computacionais interativas e abertas, de acesso direto pelo navegador, desenvolvidas como recurso para o ensino e a aprendizagem de Física e integradas a ambientes virtuais de aprendizagem.</p>
     <p class="grupo">Grupo de Pesquisa <b>Espaços e Recursos Alternativos de Ensino e Aprendizagem</b> (CNPq) — Departamento de Física e Química, ICEI, PUC Minas.</p>
+    <p class="ponte">Além de simular, meça: <a href="https://expfis.netlify.app/">EXPFIS — Experiências de Física com aquisição de dados →</a></p>
   </header>
+
 
   <section style="--c:var(--mec)">
     <div class="area"><div class="tag" style="background:var(--mec)"></div><h2>Mecânica</h2></div>
     <div class="grid">
       <div class="card" style="--c:var(--mec)">
         <h3>Queda dos corpos</h3>
-        <p>Dois corpos em queda, com e sem arraste do ar: gráficos y(t) e v(t), velocidade terminal e a razão massa × arraste.</p>
+        <p>Duas esferas de material e massa à escolha, com e sem arraste do ar: velocidade terminal, gráficos y(t) e v(t) e o contraste entre Aristóteles e Galileu.</p>
         <div class="links">
           <a class="go" href="queda_dos_corpos.html">Abrir simulação →</a>
           <a class="go2" href="queda_dos_corpos_materiais.html">Materiais didáticos →</a>
@@ -151,7 +157,7 @@
       </div>
       <div class="card" style="--c:var(--mec)">
         <h3>Movimento retilíneo</h3>
-        <p>Um corredor em pista de 100 m: MRU e MRUV a partir de x₀, v₀ e a, com rastro estroboscópico e gráficos x(t) e v(t).</p>
+        <p>Um corredor em pista de 100 m: rastro estroboscópico, medidas a cada 10 m e o ajuste de um modelo — MRU ou MRUV — à série completa.</p>
         <div class="links">
           <a class="go" href="movimento_retilineo.html">Abrir simulação →</a>
           <a class="go2" href="movimento_retilineo_materiais.html">Materiais didáticos →</a>
@@ -174,10 +180,50 @@
       </div>
       <div class="card" style="--c:var(--mec)">
         <h3>Lançamento de corpos</h3>
-        <p>Esfera lançada de uma altura h, com velocidade v₀ e ângulo θ: trajetória, alcance e gráficos de posição e velocidade, com e sem arraste.</p>
+        <p>Esfera lançada de uma altura h, com velocidade v₀ e ângulo θ: a composição dos movimentos em x e y, alcance, altura máxima e quatro gráficos.</p>
         <div class="links">
           <a class="go" href="lancamento_de_corpos.html">Abrir simulação →</a>
           <a class="go2" href="lancamento_de_corpos_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Leis de Newton</h3>
+        <p>Bloco puxado sobre superfície horizontal, com atrito opcional: a força aplicada pode ser alterada durante a execução, e o gráfico de f × T mostra o limiar, o salto e o patamar.</p>
+        <div class="links">
+          <a class="go" href="segunda_lei_newton.html">Abrir simulação →</a>
+          <a class="go2" href="segunda_lei_newton_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Decomposição de forças e equilíbrio</h3>
+        <p>Painel de forças com dois dinamômetros inclinados sustentando massas aferidas: leitura das escalas e do transferidor, componentes e a condição de equilíbrio do nó.</p>
+        <div class="links">
+          <a class="go" href="equilibrio_de_forcas.html">Abrir simulação →</a>
+          <a class="go2" href="equilibrio_de_forcas_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Plano inclinado</h3>
+        <p>Bloco solto ou puxado por uma força T ao longo de um plano inclinado, com atrito: repouso, deslizamento e o papel do ângulo, da força normal e dos coeficientes de atrito.</p>
+        <div class="links">
+          <a class="go" href="plano_inclinado.html">Abrir simulação →</a>
+          <a class="go2" href="plano_inclinado_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Torque de uma força</h3>
+        <p>Chave de boca e torquímetro: o torque medido em função da intensidade da força, do ponto de aplicação e do ângulo, e a origem da expressão τ = r·F·sen θ.</p>
+        <div class="links">
+          <a class="go" href="torque_de_uma_forca.html">Abrir simulação →</a>
+          <a class="go2" href="torque_de_uma_forca_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Deslizar ou tombar</h3>
+        <p>Um bloco alto, puxado por uma força T ou sobre uma plataforma acelerada: a altura de aplicação, a largura e o atrito decidem se ele desliza ou tomba, para a frente ou para trás.</p>
+        <div class="links">
+          <a class="go" href="deslizar_ou_tombar.html">Abrir simulação →</a>
+          <a class="go2" href="deslizar_ou_tombar_materiais.html">Materiais didáticos →</a>
         </div>
       </div>
       <div class="card" style="--c:var(--mec)">
@@ -194,6 +240,30 @@
         <div class="links">
           <a class="go" href="alavanca_apoio_unico.html">Abrir simulação →</a>
           <a class="go2" href="alavanca_apoio_unico_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Colisões e energia</h3>
+        <p>Uma esfera solta de uma altura h₀ colide com o chão: o coeficiente de restituição decide se a colisão é elástica, inelástica ou perfeitamente inelástica, e a barra de energia mostra para onde vai a energia a cada ressalto.</p>
+        <div class="links">
+          <a class="go" href="colisoes_energia.html">Abrir simulação →</a>
+          <a class="go2" href="colisoes_energia_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>O canhão de Newton</h3>
+        <p>Projétil lançado do alto de uma montanha: as trajetórias se acumulam na tela, da queda curta à órbita circular e à fuga, refazendo a figura do <i>De mundi systemate</i>.</p>
+        <div class="links">
+          <a class="go" href="canhao_de_newton.html">Abrir simulação →</a>
+          <a class="go2" href="canhao_de_newton_materiais.html">Materiais didáticos →</a>
+        </div>
+      </div>
+      <div class="card" style="--c:var(--mec)">
+        <h3>Gravidade e órbitas</h3>
+        <p>Terra e ISS, Terra e Lua, Sol e Terra: um impulso aplicado num ponto da órbita, e a mesma geometria em três escalas que diferem por treze ordens de grandeza.</p>
+        <div class="links">
+          <a class="go" href="gravidade_e_orbitas.html">Abrir simulação →</a>
+          <a class="go2" href="gravidade_e_orbitas_materiais.html">Materiais didáticos →</a>
         </div>
       </div>
       <div class="card soon" style="--c:var(--mec)">
@@ -249,6 +319,7 @@
     </div>
   </section>
 
+
   <footer>
   Material didático de uso livre para fins educacionais. As simulações são
   desenvolvidas em HTML5/JavaScript com o auxílio da IA
@@ -256,5 +327,9 @@
   sob concepção e validação do professor, e podem ser incorporadas a ambientes
   virtuais de aprendizagem (Canvas, Moodle) via iframe ou link direto.  </footer>
 </div>
+<script>
+// a antiga aba Experiências mudou para o Expfis
+if(location.hash === '#experiencias') location.replace('https://expfis.netlify.app/');
+</script>
 </body>
 </html>
