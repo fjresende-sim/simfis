@@ -43,6 +43,13 @@
   .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
   .fixinfo{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted);line-height:1.6}
   .fixinfo b{color:var(--ink);font-variant-numeric:tabular-nums}
+  table.tabref{width:100%;border-collapse:collapse;margin-top:8px;font-size:.87rem}
+  table.tabref th{text-align:left;font-weight:600;color:var(--ink);padding:4px 8px 4px 0;
+    border-bottom:1px solid var(--line)}
+  table.tabref td{padding:4px 8px 4px 0;border-bottom:1px solid #eef2f5;
+    color:var(--muted);font-variant-numeric:tabular-nums}
+  table.tabref td:first-child{color:var(--ink)}
+  table.tabref td:last-child{color:var(--ink);font-weight:600}
   .graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
   .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
   .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
@@ -53,11 +60,11 @@
   .status.ok{background:#e8f5e9;color:var(--ok)}
   .status.hist{background:#fff8e1;color:#8d6e00}
   .status.bad{background:#ffebee;color:var(--warn)}
-  .eq{
+  .ajuste{
     margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
-    font-family:"Cambria Math",Georgia,serif;font-size:1.02rem;color:var(--muted);line-height:1.9;
+    font-family:"Cambria Math",Georgia,serif;font-size:1.0rem;color:var(--muted);line-height:1.8;
   }
-  .eq b{color:var(--ink)}
+  .ajuste b{color:var(--ink)}
   sub{font-size:.70em;margin-left:-2px;letter-spacing:0;vertical-align:-.28em;line-height:0}
 </style>
 </head>
@@ -89,7 +96,7 @@
       </div>
       <div class="ctrl">
         <label><span>Tempo de reação t<sub>r</sub></span> <b id="vtr">0,146 s</b></label>
-        <input type="range" id="tr" min="0" max="0.3" step="0.001" value="0.146">
+        <input type="range" id="tr" min="0" max="0.4" step="0.001" value="0.146">
       </div>
     </div>
     <div class="toggles">
@@ -106,6 +113,13 @@
         </select>
       </div>
       <div class="speedrow">
+        <label for="unid">Unidade de velocidade</label>
+        <select id="unid">
+          <option value="ms" selected>m/s</option>
+          <option value="kmh">km/h</option>
+        </select>
+      </div>
+      <div class="speedrow">
         <label for="speed">Velocidade da animação</label>
         <select id="speed">
           <option value="4">4×</option>
@@ -116,7 +130,18 @@
         </select>
       </div>
     </div>
-    <div class="fixinfo">Referência: velocista de elite — f ≈ 9,0 a 9,8 m/s² e τ ≈ 1,24 a 1,37 s, ajustados aos parciais de 10 m de uma corrida de 100 m em 9,58 s.</div>
+    <div class="fixinfo">
+      <b>Valores de referência.</b> Os do velocista de elite vêm do ajuste aos parciais de 10 m de uma corrida de 100 m
+      em 9,58 s. Os demais são estimativas, escolhidas para que o modelo reproduza tempos e velocidades plausíveis —
+      não são medidas publicadas.
+      <table class="tabref">
+        <tr><th>Perfil</th><th>f</th><th>τ</th><th>t<sub>r</sub></th><th>resulta em</th></tr>
+        <tr><td>Velocista de elite</td><td>9,0 a 9,8 m/s²</td><td>1,24 a 1,37 s</td><td>0,13 a 0,17 s</td><td>≈ 9,6 s · 44 km/h</td></tr>
+        <tr><td>Corredor amador treinado</td><td>≈ 7,0 m/s²</td><td>≈ 1,20 s</td><td>≈ 0,20 s</td><td>≈ 13,3 s · 30 km/h</td></tr>
+        <tr><td>Adulto ativo, sem treino de velocidade</td><td>≈ 5,8 m/s²</td><td>≈ 1,15 s</td><td>≈ 0,25 s</td><td>≈ 16,4 s · 24 km/h</td></tr>
+        <tr><td>Adulto sedentário</td><td>≈ 4,8 m/s²</td><td>≈ 1,10 s</td><td>≈ 0,28 s</td><td>≈ 20,3 s · 19 km/h</td></tr>
+      </table>
+    </div>
     <div class="fixinfo" id="notaDCL" hidden>DCL de um corredor de <b>75 kg</b> — <b>F</b>: propulsão · <b>R</b>: resistência · <b>P</b>: peso · <b>N</b>: normal. A resistência não é o arraste do ar: é um limite biomecânico — a força que o músculo entrega diminui à medida que a velocidade de contração aumenta.</div>
   </div>
 
@@ -132,17 +157,23 @@
       <div class="res"><div class="lbl">Velocidade média</div><div class="val" id="rVm">—</div></div>
       <div class="res"><div class="lbl">Distância para 95% de v<sub>máx</sub></div><div class="val" id="rD95">—</div></div>
     </div>
+    <div class="ajuste" id="ajuste" hidden></div>
   </div>
 
   <div class="panel">
     <div class="status ok" id="status"></div>
-    <div class="eq" id="eqs"></div>
   </div>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+// unidade de velocidade escolhida pelo usuário
+const emKmh = () => $('unid').value === 'kmh';
+const KV    = () => emKmh() ? 3.6 : 1;
+const UV    = () => emKmh() ? 'km/h' : 'm/s';
+const velo  = (v,d=2) => fmt(v*KV(), emKmh() ? 1 : d) + ' ' + UV();
 
 const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
 const cvX = $('cvX'),   ctxX = cvX.getContext('2d');
@@ -567,13 +598,17 @@ function drawGraphs(){
   const pts = todas.filter(p => p.t <= simTime + 1e-9);
   const ptsV = medidasV(todas).filter(p => p.t <= simTime + 1e-9);
   const M = modeloEscolhido();
+  ajusteAtual = M;
   drawGraph(cvX, ctxX, 'Posição, x (m)', pts, '#1565c0', M ? M.fx : null, [
     {f: u => 0.5*F*u*u,      rot:'MRUV:  x = ½f·t²',        tRot: 0.30*T100, dx: -8, dy: 4, dir:'right'},
     {f: u => VMAX*(u - TAU), rot:'MRU:  x = v_máx·(t − τ)', tRot: 0.72*T100, dx: -10, dy: 26, dir:'right'}
   ]);
-  drawGraph(cvV, ctxV, 'Velocidade, v (m/s)', ptsV, '#e65100', M ? M.fv : null, [
-    {f: u => F*u,  rot:'MRUV:  v = f·t',  tRot: 0.11*T100, dx: 6, dy: 14},
-    {f: u => VMAX, rot:'MRU:  v = v_máx', tRot: 0.50*T100, dx: 6, dy: 18}
+  const k = KV();
+  drawGraph(cvV, ctxV, 'Velocidade, v (' + UV() + ')',
+    ptsV.map(p => ({t:p.t, x:p.x*k})), '#e65100',
+    M ? (t => M.fv(t)*k) : null, [
+    {f: u => F*u*k,  rot:'MRUV:  v = f·t',  tRot: 0.11*T100, dx: 6, dy: 14},
+    {f: u => VMAX*k, rot:'MRU:  v = v_máx', tRot: 0.50*T100, dx: 6, dy: 18}
   ]);
 }
 
@@ -581,6 +616,7 @@ function drawAll(){
   $('notaDCL').hidden = !$('showForces').checked;
   drawAnim();
   drawGraphs();
+  updateAjuste();
 }
 
 // ---------- painéis ----------
@@ -591,8 +627,8 @@ function updatePanels(){
   const tOf = tr + T100;
   $('rTof').textContent = fmt(tOf,2) + ' s';
   $('rTco').textContent = fmt(T100,2) + ' s';
-  $('rVmax').textContent = fmt(VMAX,2) + ' m/s';
-  $('rVm').textContent = fmt(PISTA/tOf,2) + ' m/s';
+  $('rVmax').textContent = velo(VMAX);
+  $('rVm').textContent = velo(PISTA/tOf);
   $('rD95').textContent = fmt(D95,1) + ' m';
 
   const st = $('status');
@@ -602,8 +638,8 @@ function updatePanels(){
       'de obter por reação ao tiro — pela regra da World Athletics, o atleta é desclassificado.';
   } else if(VMAX > VREC){
     st.className = 'status hist';
-    st.textContent = '⚠ v_máx = ' + fmt(VMAX,1) + ' m/s está acima da maior velocidade já registrada por um ser humano ' +
-      '(≈ 12,4 m/s). O modelo continua consistente, mas o corredor deixou de ser realista.';
+    st.textContent = '⚠ v_máx = ' + velo(VMAX,1) + ' está acima da maior velocidade já registrada por um ser humano ' +
+      '(≈ ' + velo(VREC,1) + '). O modelo continua consistente, mas o corredor deixou de ser realista.';
   } else if(D95 >= PISTA){
     st.className = 'status hist';
     st.textContent = '⚠ Com estes valores o corredor ainda não atingiu 95% de v_máx ao cruzar a chegada: ' +
@@ -613,31 +649,29 @@ function updatePanels(){
     st.textContent = '✓ Transição de regimes: nos primeiros instantes v cresce quase linearmente (MRUV com a = f); ' +
       'depois dos ' + fmt(D95,0) + ' m a velocidade já passa de 95% de v_máx e o movimento é praticamente um MRU.';
   }
+}
 
-  const M = modeloEscolhido();
-  let txtM = '';
-  if(M){
-    if(M.m === 'exp'){
-      txtM = '<br><b>Modelo exponencial ajustado às ' + M.pts.length + ' medidas:</b> &nbsp; ' +
-        'v_máx = <b>' + fmt(M.V,2) + ' m/s</b>, &nbsp; τ = <b>' + fmt(M.ta,2) + ' s</b>' +
-        ' &nbsp;&nbsp; desvio rms = <b>' + fmt(M.rms,3) + ' m</b>';
-    } else {
-      const c = M.c;
-      const eq = M.m === 'mru'
-        ? 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t'
-        : 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t + ' + fmt(c[2],3) + '·t²';
-      txtM = '<br><b>Modelo ' + (M.m==='mru'?'MRU':'MRUV') + ' ajustado às ' + M.pts.length +
-        ' medidas:</b> &nbsp;' + eq + ' &nbsp;&nbsp; desvio rms = <b>' + fmt(M.rms,3) + ' m</b>';
-    }
+// resultado do ajuste escolhido — informação de que os roteiros precisam
+let ajusteAtual = null;
+function updateAjuste(){
+  const el = $('ajuste');
+  const M = ajusteAtual;
+  if(!M){ el.hidden = true; el.innerHTML = ''; return; }
+  let txt;
+  if(M.m === 'exp'){
+    txt = '<b>Modelo exponencial ajustado às ' + M.pts.length + ' medidas:</b> &nbsp; ' +
+      'v_máx = <b>' + velo(M.V) + '</b>, &nbsp; τ = <b>' + fmt(M.ta,2) + ' s</b>' +
+      ' &nbsp;&nbsp; desvio rms = <b>' + fmt(M.rms,3) + ' m</b>';
+  } else {
+    const c = M.c;
+    const eq = M.m === 'mru'
+      ? 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t'
+      : 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t + ' + fmt(c[2],3) + '·t²';
+    txt = '<b>Modelo ' + (M.m==='mru'?'MRU':'MRUV') + ' ajustado às ' + M.pts.length +
+      ' medidas:</b> &nbsp;' + eq + ' &nbsp;&nbsp; desvio rms = <b>' + fmt(M.rms,3) + ' m</b>';
   }
-  $('eqs').innerHTML =
-    '<b>Modelo (Hill–Keller):</b> &nbsp; dv/dt = f − v/τ &nbsp;→&nbsp; ' +
-    'v(t) = v_máx·(1 − e^(−t/τ)) &nbsp;&nbsp; x(t) = v_máx·[t − τ·(1 − e^(−t/τ))] &nbsp; ' +
-    '<i>(t contado a partir da largada)</i><br>' +
-    '<b>No início</b> (t ≪ τ): &nbsp; v ≈ f·t &nbsp;e&nbsp; x ≈ ½·f·t² &nbsp;→&nbsp; <b>MRUV</b> com a = f = ' + fmt(F,1) + ' m/s²<br>' +
-    '<b>No fim</b> (t ≫ τ): &nbsp; v → v_máx = f·τ = ' + fmt(VMAX,1) + ' m/s &nbsp;e&nbsp; x ≈ v_máx·(t − τ) &nbsp;→&nbsp; <b>MRU</b><br>' +
-    '<b>Tempo oficial:</b> &nbsp; t<sub>oficial</sub> = t<sub>r</sub> + t<sub>corrida</sub> = ' +
-    fmt(tr,3) + ' + ' + fmt(T100,2) + ' = <b>' + fmt(tOf,2) + ' s</b>' + txtM;
+  el.innerHTML = txt;
+  el.hidden = false;
 }
 
 // ---------- animação ----------
@@ -668,6 +702,7 @@ $('btnPlay').addEventListener('click', ()=>{
 $('btnReset').addEventListener('click', recompute);
 ['f','tau','tr'].forEach(id => $(id).addEventListener('input', recompute));
 ['showAxes','showLim','showForces','modelo'].forEach(id => $(id).addEventListener('change', drawAll));
+$('unid').addEventListener('change', ()=>{ updatePanels(); drawAll(); });
 
 recompute();
 </script>

@@ -77,47 +77,58 @@
     <summary>Descrição da simulação</summary>
     <div class="conteudo">
       <h4>O que a simulação apresenta</h4>
-      <p>Dois corpos são abandonados, a partir do repouso, da mesma altura y₀. Cada corpo tem massa (m₁, m₂) e coeficiente de arraste (b₁, b₂) próprios, e o arraste do ar pode ser ligado ou desligado. Os gráficos de posição y(t) e velocidade v(t) incluem a curva de queda livre como referência tracejada e as linhas de velocidade terminal de cada corpo; cartões apresentam o tempo de queda e a velocidade terminal. Uma mensagem automática sintetiza o contraste central: com ar, chega primeiro o corpo de maior razão m/b (a observação de Aristóteles); sem ar, os dois caem juntos (o resultado de Galileu). A forma exibida de cada corpo — esfera ou folha — muda conforme a sua própria velocidade terminal, reforçando o vínculo entre forma e arraste.</p>
+      <p>Duas esferas maciças são abandonadas, a partir do repouso, da mesma altura y₀. Para cada uma escolhem-se o <b>material</b> (aço, madeira ou isopor) e a <b>massa</b>, de forma independente entre os dois corpos; o raio é então calculado a partir da massa e da densidade do material, de modo que toda configuração corresponde a uma esfera fisicamente possível. O arraste do ar pode ser ligado ou desligado. Os gráficos de posição y(t) e velocidade v(t) incluem a curva de queda livre como referência tracejada e as linhas de velocidade terminal de cada corpo; cartões apresentam o tempo de queda e a velocidade terminal. Uma mensagem automática sintetiza o contraste: com ar, chega primeiro o corpo de maior velocidade terminal — e ela indica explicitamente quando o corpo <b>mais pesado</b> é o que chega depois, situação que contraria diretamente a previsão aristotélica. Sem ar, os dois caem exatamente juntos, o resultado de Galileu.</p>
 
       <h4>Modelo físico</h4>
-      <p>O modelo de arraste é o <b>arraste linear</b>: o ar exerce sobre o corpo uma força de módulo F = b·v, oposta ao movimento. Tomando v positivo para baixo, a segunda lei de Newton dá</p>
-      <p class="eqp">m·dv/dt = m·g − b·v</p>
-      <p>cuja solução, a partir do repouso, é</p>
-      <p class="eqp">v(t) = v<sub>T</sub>·(1 − e<sup>−t/τ</sup>),&nbsp;&nbsp; com &nbsp; v<sub>T</sub> = m·g/b &nbsp; e &nbsp; τ = m/b</p>
-      <p>A velocidade terminal v<sub>T</sub> e o tempo característico τ dependem apenas da razão m/b — corpos com a mesma razão caem juntos mesmo com ar, ainda que tenham massas diferentes. Sem arraste (b = 0 ou ar desligado), a aceleração é a = g para qualquer corpo, independentemente de massa e forma. A simulação integra numericamente o caso com arraste (método implícito, incondicionalmente estável) e usa a solução analítica no caso sem arraste.</p>
+      <p>O modelo de arraste é o <b>arraste quadrático</b>, que é o regime válido para corpos de escala centimétrica movendo-se a metros por segundo no ar (número de Reynolds muito acima de 1). O ar exerce sobre a esfera uma força de módulo F = k·v², oposta ao movimento, com</p>
+      <p class="eqp">k = ½·ρ<sub>ar</sub>·C<sub>d</sub>·A</p>
+      <p>Tomando v positivo para baixo, a segunda lei de Newton dá</p>
+      <p class="eqp">m·dv/dt = m·g − k·v²</p>
+      <p>cuja solução, a partir do repouso, é fechada — a simulação não integra numericamente:</p>
+      <p class="eqp">v(t) = v<sub>T</sub>·tanh(t/τ) &nbsp;&nbsp;&nbsp; y(t) = y₀ − v<sub>T</sub>·τ·ln[cosh(t/τ)]<br>com &nbsp; v<sub>T</sub> = √(m·g/k) &nbsp; e &nbsp; τ = v<sub>T</sub>/g</p>
+      <p>O tempo de queda sai de y(t) = 0, também explicitamente: t = (v<sub>T</sub>/g)·arccosh[exp(g·y₀/v<sub>T</sub>²)]. Sem arraste, a aceleração é a = g para qualquer corpo, independentemente de massa e material.</p>
+      <p>O raio de cada esfera é obtido da massa e da densidade do material, r = ∛(3m / 4πρ), e dele saem a área frontal A = πr² e o coeficiente k. É por isso que massa e material não são parâmetros independentes do arraste: mudar qualquer um deles altera o tamanho da esfera e, portanto, a força que o ar exerce sobre ela.</p>
 
       <h4>Parâmetros da simulação</h4>
       <table class="tab">
         <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
         <tr><td>Altura inicial y₀</td><td>0,5 a 200 m</td><td>controle em escala logarítmica</td></tr>
-        <tr><td>Massas m₁ e m₂</td><td>1 g a 10 kg</td><td>controles em escala logarítmica</td></tr>
-        <tr><td>Coeficientes b₁ e b₂</td><td>0 a 2 kg/s</td><td>b = 0 equivale à queda livre</td></tr>
+        <tr><td>Material de cada corpo</td><td>aço, madeira ou isopor</td><td>ρ = 7800, 700 e 30 kg/m³</td></tr>
+        <tr><td>Massa de cada corpo</td><td>1 g a 2 kg</td><td>independente entre os dois corpos; escala logarítmica</td></tr>
+        <tr><td>Raio da esfera</td><td>r = ∛(3m / 4πρ)</td><td>calculado, não ajustável</td></tr>
+        <tr><td>Coeficiente de arraste C<sub>d</sub></td><td>0,47 (fixo)</td><td>valor típico para esfera lisa neste regime</td></tr>
+        <tr><td>Densidade do ar ρ<sub>ar</sub></td><td>1,2 kg/m³</td><td>nível do mar, ~20 °C</td></tr>
         <tr><td>Aceleração da gravidade g</td><td>9,8 m/s²</td><td>valor adotado em todo o SimFis</td></tr>
       </table>
 
       <h4>Hipóteses e limitações</h4>
-      <p class="obs">O arraste linear descreve bem corpos pequenos movendo-se lentamente no ar. Para corpos rápidos ou de grande área frontal, a força de arraste real cresce aproximadamente com o quadrado da velocidade, e o modelo linear passa a subestimar o efeito do ar. Também não são considerados o empuxo, o vento e a variação da densidade do ar com a altura.</p>
+      <p class="obs">Todos os corpos são esferas lisas e maciças, com C<sub>d</sub> constante — na prática C<sub>d</sub> varia um pouco com o número de Reynolds, e cai bruscamente na crise do arraste (Re ≈ 3×10⁵), fora da faixa desta simulação. Não são considerados o empuxo, o vento, a rotação da esfera nem a variação da densidade do ar com a altura. Chumbo e vidro foram deliberadamente deixados de fora da lista de materiais: em toda a faixa de massa disponível, o chumbo cai a menos de 1,4% do tempo do aço e o vidro a menos de 7% — perto demais para constituírem casos didaticamente distintos.</p>
     </div>
   </details>
 
   <details class="topico">
     <summary>Experimentos simulados</summary>
     <div class="conteudo">
-      <p>Roteiros em que a simulação é usada como bancada virtual: o estudante coleta dados na simulação, organiza tabelas e analisa os resultados.</p>
+      <p>Roteiros em que a simulação é usada como bancada virtual: o estudante coleta dados na simulação, organiza tabelas e analisa os resultados. Os valores de referência abaixo supõem y₀ = 98 m.</p>
       <div class="atv">
         <span class="tag">Roteiro 1</span>
-        <h3>Medindo a velocidade terminal</h3>
-        <p>Com o arraste ligado, escolher m e b de um corpo e ler a velocidade terminal no gráfico v(t) (o patamar da curva, marcado pela linha tracejada). Comparar o valor lido com o calculado por v_T = mg/b. Investigar de que altura o corpo precisa ser abandonado para efetivamente atingir v_T antes de chegar ao chão.</p>
+        <h3>Mesma massa, materiais diferentes</h3>
+        <p>Configurar os dois corpos com <b>a mesma massa</b> (por exemplo, 50 g) e materiais diferentes: aço e isopor. Como o peso é idêntico nos dois, qualquer diferença no tempo de queda vem apenas do tamanho. Registrar raio, velocidade terminal e tempo de queda de cada um, e repetir a comparação com madeira no lugar do aço, obtendo um contraste intermediário.</p>
       </div>
       <div class="atv">
         <span class="tag">Roteiro 2</span>
-        <h3>A razão m/b decide a queda</h3>
-        <p>Configurar corpos de massas diferentes mas com a mesma razão m/b (por exemplo, m₁ = 1,0 kg com b₁ = 0,50 kg/s e m₂ = 3,0 kg com b₂ = 1,50 kg/s). Verificar que, mesmo com ar, eles caem praticamente juntos — e explicar por quê a partir de v_T = mg/b e τ = m/b.</p>
+        <h3>Mesmo material, massas muito diferentes</h3>
+        <p>Fixar o mesmo material nos dois corpos e usar massas na razão de 100 vezes (5 g e 500 g). Repetir para os três materiais e montar uma tabela com a diferença percentual no tempo de queda. O resultado é uma progressão: pequena no aço, moderada na madeira, grande no isopor. Investigar a causa observando, em cada caso, se os corpos chegam ou não a atingir a velocidade terminal antes do solo.</p>
       </div>
       <div class="atv">
         <span class="tag">Roteiro 3</span>
-        <h3>De Aristóteles a Galileu</h3>
-        <p>Com ar, registrar os tempos de queda de dois corpos de razões m/b bem diferentes e identificar quem chega primeiro. Em seguida, desligar o ar e verificar que os tempos se igualam, independentemente de massa e forma. Discutir por que a observação cotidiana (com ar) sugeria a conclusão aristotélica.</p>
+        <h3>O mais pesado nem sempre chega primeiro</h3>
+        <p>Configurar aço com 10 g contra isopor com 500 g. Prever qual chega primeiro, simular e confrontar: o corpo cinquenta vezes mais leve vence. Em seguida desligar o ar e verificar que os tempos se igualam. Discutir por que a observação cotidiana sugeria a conclusão aristotélica.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 4</span>
+        <h3>De que altura a velocidade terminal é atingida?</h3>
+        <p>Para um corpo escolhido, comparar a velocidade de impacto com a velocidade terminal indicada no cartão e variar y₀ até que as duas praticamente coincidam. Repetir com um corpo de material bem mais denso e comparar as alturas necessárias — a diferença explica por que o efeito do ar é tão mais visível em corpos leves.</p>
       </div>
     </div>
   </details>
@@ -128,13 +139,81 @@
       <div class="atv">
         <span class="tag">Estratégia 1</span>
         <h3>Prever — observar — explicar</h3>
-        <p>Antes de cada simulação, o estudante registra sua previsão de qual corpo chega primeiro (e por quê), variando um único parâmetro por vez (só a massa, só o arraste, só a altura). A comparação entre previsão e resultado explicita concepções alternativas sobre a queda dos corpos.</p>
+        <p>Antes de cada simulação, o estudante registra sua previsão de qual corpo chega primeiro (e por quê), variando um único parâmetro por vez — só a massa, só o material, só a altura. A comparação entre previsão e resultado explicita concepções alternativas sobre a queda dos corpos, em especial a de que o mais pesado sempre cai mais rápido.</p>
       </div>
       <div class="atv">
         <span class="tag">Estratégia 2</span>
         <h3>Leitura e interpretação de gráficos</h3>
-        <p>Problemas formulados sobre os gráficos: relacionar a inclinação de v(t) com a aceleração (decrescente com arraste, constante sem), identificar a assíntota de v(t) como a velocidade terminal e reconhecer no gráfico y(t) a transição entre o trecho curvo (acelerado) e o trecho quase retilíneo (velocidade praticamente constante).</p>
+        <p>Problemas formulados sobre os gráficos: relacionar a inclinação de v(t) com a aceleração (decrescente com arraste, constante sem), identificar a assíntota de v(t) como a velocidade terminal e reconhecer no gráfico y(t) a transição entre o trecho curvo (acelerado) e o trecho quase retilíneo (velocidade praticamente constante). Uma pergunta produtiva: em qual dos dois corpos a curva v(t) chega a encostar na assíntota dentro do percurso disponível?</p>
       </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Guia de configurações sugeridas</summary>
+    <div class="conteudo">
+      <p>A simulação oferece três materiais — aço (ρ = 7800 kg/m³), madeira (ρ = 700 kg/m³) e isopor (ρ = 30 kg/m³) — com massa ajustável de 1 g a 2 kg para cada corpo, de forma independente. Chumbo e vidro foram deixados de fora por redundância: em toda a faixa de massa da simulação, chumbo cai a menos de 1,4% do tempo do aço, e vidro a menos de 7% — perto demais para renderem uma configuração didaticamente distinta. Madeira é o único material que ocupa um espaço realmente intermediário entre o aço e o isopor.</p>
+      <p>As oito configurações abaixo foram calculadas para uma altura de queda de 98 m — a mesma da configuração padrão da simulação —, para servirem de referência comparável entre si. A altura pode ser livremente ajustada; os tempos mudam, mas a ordem de chegada e o argumento pedagógico de cada configuração se mantêm. Em todos os casos, desligar o ar faz os dois corpos caírem exatamente juntos — o resultado de Galileu.</p>
+
+      <h4>Grupo A — mesma massa (50 g), material diferente</h4>
+      <p class="obs">Isola o efeito do material: como a massa é sempre igual, o peso dos dois corpos é idêntico — qualquer diferença no tempo de queda vem só do raio e da área frontal.</p>
+      <table class="tab">
+        <tr><th>Nº</th><th>Corpo 1</th><th>Corpo 2</th><th>Diferença</th><th>O que demonstra</th></tr>
+        <tr><td>A1</td><td>Aço — 50 g</td><td>Madeira — 50 g</td><td>+15,3%</td><td>Contraste discreto: mesma massa, densidade moderadamente diferente.</td></tr>
+        <tr><td>A2</td><td>Aço — 50 g</td><td>Isopor — 50 g</td><td>+124,0%</td><td>Mesma massa, densidades bem diferentes: isola por completo o efeito do material.</td></tr>
+        <tr><td>A3</td><td>Madeira — 50 g</td><td>Isopor — 50 g</td><td>+94,2%</td><td>O degrau intermediário, ainda com a mesma massa.</td></tr>
+      </table>
+
+      <h4>Grupo B — mesmo material, 100× a massa (5 g × 500 g)</h4>
+      <p class="obs">Isola o efeito do tamanho dentro de um mesmo material. Os três pares usam exatamente a mesma razão de massas — só o material muda.</p>
+      <table class="tab">
+        <tr><th>Nº</th><th>Corpo 1</th><th>Corpo 2</th><th>Diferença</th><th>O que demonstra</th></tr>
+        <tr><td>B1</td><td>Aço — 5 g</td><td>Aço — 500 g</td><td>+6,5%</td><td>Mesmo material denso: efeito pequeno — os dois já caem perto do regime de queda livre.</td></tr>
+        <tr><td>B2</td><td>Madeira — 5 g</td><td>Madeira — 500 g</td><td>+30,5%</td><td>Mesma razão de massas, material intermediário: o efeito já é bem maior que no aço.</td></tr>
+        <tr><td>B3</td><td>Isopor — 5 g</td><td>Isopor — 500 g</td><td>+92,3%</td><td>Mesma razão de massas, material leve: o efeito é o maior dos três. B1 → B2 → B3 formam uma progressão limpa.</td></tr>
+      </table>
+
+      <h4>Grupo C — massa e material diferentes ao mesmo tempo</h4>
+      <p class="obs">As combinações mais diretamente contra a intuição aristotélica.</p>
+      <table class="tab">
+        <tr><th>Nº</th><th>Corpo 1</th><th>Corpo 2</th><th>Diferença</th><th>O que demonstra</th></tr>
+        <tr><td>C1</td><td>Aço — 50 g</td><td>Isopor — 5 g</td><td>+216,7%</td><td>Configuração padrão da simulação — o contraste mais dramático do conjunto.</td></tr>
+        <tr><td>C2</td><td>Aço — 10 g</td><td>Isopor — 500 g</td><td>+60,4%</td><td>O corpo mais leve chega primeiro mesmo contra um corpo 50× mais pesado — refutação direta de Aristóteles.</td></tr>
+      </table>
+
+      <p class="obs">Grupo A é o mais indicado para introduzir o argumento: mesma massa, resultado diferente — o peso não pode ser a explicação. Grupo B é o mais rico fisicamente: mesma razão de massas em três materiais, com efeitos de magnitude bem diferente. Grupo C mistura as duas variáveis; a configuração C2 é a mais contundente da tabela inteira.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Soluções das equações de movimento</summary>
+    <div class="conteudo">
+      <h4>A equação e sua solução fechada</h4>
+      <p>Cada esfera cai sujeita ao peso e ao arraste do ar. Com o eixo orientado para baixo e v &gt; 0 durante a queda:</p>
+      <p class="eqp">m · dv/dt = m·g − k·v², &nbsp; com &nbsp; k = ½·ρ<sub>ar</sub>·C<sub>d</sub>·A</p>
+      <p>Partindo do repouso, a solução é fechada — a simulação não integra numericamente:</p>
+      <p class="eqp">v(t) = v<sub>T</sub>·tanh(t/τ) &nbsp;&nbsp;&nbsp; y(t) = y₀ − v<sub>T</sub>·τ·ln[cosh(t/τ)]<br>
+      v<sub>T</sub> = √(m·g / k) &nbsp;&nbsp;&nbsp; τ = v<sub>T</sub>/g</p>
+      <p>O tempo de queda sai de y(t) = 0: t<sub>queda</sub> = (v<sub>T</sub>/g)·arccosh[exp(g·y₀/v<sub>T</sub>²)]. Para cada corpo, o cálculo segue sempre a mesma sequência: da massa e da densidade do material vem o raio r = ∛(3m/4πρ); do raio vem a área A = πr²; de A vem k; de k e m vêm v<sub>T</sub> e τ; e destes saem o tempo de queda e a velocidade de impacto. Sem arraste, qualquer corpo cai os 98 m em 4,47 s, chegando ao solo a 43,8 m/s — referência independente de massa e material.</p>
+
+      <h4>Os dez corpos usados nas configurações do guia (y₀ = 98 m)</h4>
+      <table class="tab">
+        <tr><th>Corpo</th><th>Raio</th><th>v<sub>T</sub></th><th>τ</th><th>Tempo de queda</th><th>V. impacto</th><th>Fração de v<sub>T</sub></th></tr>
+        <tr><td>Aço — 5 g</td><td>0,53 cm</td><td>43,97 m/s</td><td>4,487 s</td><td>4,850 s</td><td>34,89 m/s</td><td>0,79</td></tr>
+        <tr><td>Aço — 10 g</td><td>0,67 cm</td><td>49,35 m/s</td><td>5,036 s</td><td>4,771 s</td><td>36,45 m/s</td><td>0,74</td></tr>
+        <tr><td>Aço — 50 g</td><td>1,15 cm</td><td>64,54 m/s</td><td>6,585 s</td><td>4,646 s</td><td>39,23 m/s</td><td>0,61</td></tr>
+        <tr><td>Aço — 500 g</td><td>2,48 cm</td><td>94,73 m/s</td><td>9,666 s</td><td>4,552 s</td><td>41,58 m/s</td><td>0,44</td></tr>
+        <tr><td>Madeira — 5 g</td><td>1,19 cm</td><td>19,69 m/s</td><td>2,009 s</td><td>6,367 s</td><td>19,62 m/s</td><td>1,00</td></tr>
+        <tr><td>Madeira — 50 g</td><td>2,57 cm</td><td>28,89 m/s</td><td>2,948 s</td><td>5,359 s</td><td>27,41 m/s</td><td>0,95</td></tr>
+        <tr><td>Madeira — 500 g</td><td>5,55 cm</td><td>42,41 m/s</td><td>4,328 s</td><td>4,879 s</td><td>34,36 m/s</td><td>0,81</td></tr>
+        <tr><td>Isopor — 5 g</td><td>3,41 cm</td><td>6,89 m/s</td><td>0,703 s</td><td>14,713 s</td><td>6,89 m/s</td><td>1,00</td></tr>
+        <tr><td>Isopor — 50 g</td><td>7,36 cm</td><td>10,11 m/s</td><td>1,032 s</td><td>10,407 s</td><td>10,11 m/s</td><td>1,00</td></tr>
+        <tr><td>Isopor — 500 g</td><td>15,85 cm</td><td>14,84 m/s</td><td>1,514 s</td><td>7,653 s</td><td>14,84 m/s</td><td>1,00</td></tr>
+      </table>
+      <p class="obs">A última coluna — a fração da velocidade terminal efetivamente atingida na chegada ao solo — não faz parte do cálculo, mas é a chave para interpretar os resultados: quanto mais próxima de 1, mais o corpo passou a queda em regime terminal, e mais o tempo de queda é governado por v<sub>T</sub> em vez de por g. Para montar a tabela de um corpo com outra massa ou material, basta refazer a sequência de cálculo acima — cada linha desta tabela é reprodutível à mão em poucos passos.</p>
+
+      <h4>Leitura de conjunto: por que o Grupo B varia tanto</h4>
+      <p>Comparando as três configurações do Grupo B — todas com a mesma razão de massas (100×) e o mesmo material dos dois lados —, a diferença no tempo de queda cresce de 6,5% (aço) para 30,5% (madeira) e 92,3% (isopor). A explicação está inteiramente na coluna de fração de v<sub>T</sub> da tabela acima: no aço, os dois corpos chegam ao solo a 79% e 44% da velocidade terminal — nenhum dos dois teve tempo de atingi-la, e a queda se parece com queda livre nos dois casos, por isso os tempos quase coincidem. No isopor, os dois atingem a velocidade terminal (fração 1,00) muito antes de tocar o solo; a partir daí a velocidade não muda mais, e o tempo passa a ser essencialmente y₀/v<sub>T</sub> — que difere por um fator 2 entre os dois corpos. A madeira fica no meio: o corpo leve atinge o regime terminal, o pesado não. É essa transição — de queda quase livre para regime terminal — que decide se a massa importa para o tempo de queda, não o peso em si, como propunha Aristóteles.</p>
     </div>
   </details>
 

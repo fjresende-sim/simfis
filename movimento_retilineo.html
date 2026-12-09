@@ -45,14 +45,9 @@
   .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
   .res .lbl{font-size:.85rem;color:var(--muted);margin-bottom:2px}
   .res .val{font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums}
-  .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
+  .status{padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
   .status.ok{background:#e8f5e9;color:var(--ok)}
   .status.hist{background:#fff8e1;color:#8d6e00}
-  .eq{
-    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
-    font-family:"Cambria Math",Georgia,serif;font-size:1.02rem;color:var(--muted);line-height:1.9;
-  }
-  .eq b{color:var(--ink)}
   .panel.reg h2{font-size:1.05rem;font-weight:600;margin-bottom:6px}
   .panel.reg .aviso{font-size:.92rem;color:var(--muted);line-height:1.55;margin-bottom:12px}
   .regbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -66,7 +61,7 @@
 <div class="wrap">
   <header>
     <h1>Movimento retilíneo</h1>
-    <p>Um corredor em uma pista de 100 m. Ajuste a posição inicial x₀, a velocidade inicial v₀ e a aceleração a, e compare os modelos MRU e MRUV.</p>
+    <p>Um corredor parte da marca zero de uma pista de 100 m. Ajuste a velocidade inicial v₀ e a aceleração a, e compare os modelos MRU e MRUV.</p>
   </header>
 
   <div class="panel">
@@ -80,10 +75,6 @@
 
   <div class="panel">
     <div class="controls">
-      <div class="ctrl">
-        <label>Posição inicial x₀ <b id="vx0">0 m</b></label>
-        <input type="range" id="x0" min="0" max="90" step="1" value="0">
-      </div>
       <div class="ctrl">
         <label>Velocidade inicial v₀ <b id="vv0">4,0 m/s</b></label>
         <input type="range" id="v0" min="0" max="12.5" step="0.1" value="4">
@@ -121,16 +112,15 @@
       <canvas id="cvX" width="490" height="260"></canvas>
       <canvas id="cvV" width="490" height="260"></canvas>
     </div>
-    <div class="results">
+    <div class="results" id="resultados" hidden>
       <div class="res"><div class="lbl">Tempo até a chegada (x = 100 m)</div><div class="val" id="rT">—</div></div>
       <div class="res"><div class="lbl">Velocidade ao cruzar a chegada</div><div class="val" id="rV">—</div></div>
       <div class="res"><div class="lbl">Velocidade média no percurso</div><div class="val" id="rVm">—</div></div>
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="painelModelo" hidden>
     <div class="status ok" id="status"></div>
-    <div class="eq" id="eqs"></div>
   </div>
 
   <div class="panel reg" id="regPanel" hidden>
@@ -158,8 +148,9 @@ const cvV = $('cvV'),   ctxV = cvV.getContext('2d');
 
 const PISTA = 100; // m
 
+const X0 = 0;   // a partida é sempre a marca zero da pista
 function state(){
-  return { x0:+$('x0').value, v0:+$('v0').value, a:+$('a').value };
+  return { x0: X0, v0:+$('v0').value, a:+$('a').value };
 }
 
 // cinemática analítica
@@ -267,12 +258,6 @@ function ajustePolinomial(pts, grau){
   return c;   // [c0, c1, c2...]  ->  c0 + c1 t + c2 t^2
 }
 const avaliaPol = (c,t) => c.reduce((s,ci,i)=> s + ci*Math.pow(t,i), 0);
-function desvioRms(pts, f){
-  if(!pts.length) return 0;
-  let s = 0;
-  pts.forEach(p => { const d = p.x - f(p.t); s += d*d; });
-  return Math.sqrt(s/pts.length);
-}
 
 // ---------- cena ----------
 function drawRunner(xp, gy, phase, dir, moving){
@@ -389,7 +374,7 @@ function drawAnim(){
 }
 
 // ---------- gráficos: pontos (medidas) + curva do modelo ----------
-function drawGraph(cv, ctx, title, pts, cor, modelo){
+function drawGraph(cv, ctx, title, pts, cor, modelo, eqTexto){
   const W = cv.width, H = cv.height;
   ctx.clearRect(0,0,W,H);
   const L = 60, Rm = 15, T = 34, B = 44;
@@ -454,13 +439,28 @@ function drawGraph(cv, ctx, title, pts, cor, modelo){
     ctx.beginPath(); ctx.arc(X(p.t), Y(p.x), 4.5, 0, 2*Math.PI);
     ctx.fill(); ctx.stroke();
   });
+
+  // equação do modelo ajustado, no canto superior esquerdo da área do gráfico
+  // (as curvas aqui são não decrescentes, então essa região fica sempre livre)
+  if(modelo && eqTexto){
+    ctx.font = '15px "Cambria Math", Georgia, serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const larg = ctx.measureText(eqTexto).width;
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.fillRect(L+8, T+8, larg+12, 24);
+    ctx.fillStyle = '#2e7d32';
+    ctx.fillText(eqTexto, L+14, T+25);
+  }
 }
 
 function modeloEscolhido(){
   const m = $('modelo').value;
   if(m === 'nenhum') return null;
   const pts = medidas();
-  if(pts.length < (m === 'mruv' ? 3 : 2)) return null;
+  // O modelo é definido sobre a série COMPLETA de medidas: enquanto a prova não
+  // termina não há dados suficientes para estabelecê-lo.
+  if(simTime < tEnd - 1e-9) return {m, pts, incompleto:true};
+  if(pts.length < (m === 'mruv' ? 3 : 2)) return {m, pts, insuf:true};
   const grau = (m === 'mru') ? 1 : 2;
   const cx = ajustePolinomial(pts, grau);
   if(!cx) return null;
@@ -468,15 +468,37 @@ function modeloEscolhido(){
   // no gráfico de velocidade, o modelo é a derivada do de posição
   const cv = grau === 1 ? [cx[1]] : [cx[1], 2*cx[2]];
   const fv = t => avaliaPol(cv, t);
-  return {m, cx, cv, fx, fv, pts, rms: desvioRms(pts, fx)};
+  return {m, cx, cv, fx, fv, pts};
+}
+
+// textos das equações ajustadas, com sinal explícito nos termos seguintes ao primeiro
+function equacoesModelo(M){
+  const c = M.cx;
+  // coeficientes que arredondam para zero são zero: evita exibir "− 0,00"
+  const z = (v, dec) => Math.abs(v) < 0.5*Math.pow(10,-dec) ? 0 : v;
+  // primeiro termo: sinal de menos matemático (U+2212), não hífen
+  const prim = (v, dec) => (z(v,dec) < 0 ? '−' : '') + fmt(Math.abs(z(v,dec)), dec);
+  const termo = (v, suf, dec) => (z(v,dec) < 0 ? ' − ' : ' + ') + fmt(Math.abs(z(v,dec)), dec) + suf;
+  if(M.m === 'mru'){
+    return {
+      x: 'x(t) = ' + prim(c[0],2) + termo(c[1],'·t',2),
+      v: 'v(t) = ' + prim(c[1],2) + ' m/s'
+    };
+  }
+  return {
+    x: 'x(t) = ' + prim(c[0],2) + termo(c[1],'·t',2) + termo(c[2],'·t²',3),
+    v: 'v(t) = ' + prim(c[1],2) + termo(2*c[2],'·t',2)
+  };
 }
 
 function drawGraphs(){
   const pts = medidas().filter(p => p.t <= simTime + 1e-9);
   const ptsV = medidasV(medidas()).filter(p => p.t <= simTime + 1e-9);
   const M = modeloEscolhido();
-  drawGraph(cvX, ctxX, 'Posição, x (m)',      pts,  '#1565c0', M ? M.fx : null);
-  drawGraph(cvV, ctxV, 'Velocidade, v (m/s)', ptsV, '#e65100', M ? M.fv : null);
+  const ok = M && !M.incompleto && !M.insuf;
+  const eqs = ok ? equacoesModelo(M) : {x:'', v:''};
+  drawGraph(cvX, ctxX, 'Posição, x (m)',      pts,  '#1565c0', ok ? M.fx : null, eqs.x);
+  drawGraph(cvV, ctxV, 'Velocidade, v (m/s)', ptsV, '#e65100', ok ? M.fv : null, eqs.v);
 }
 
 function drawAll(){ drawAnim(); drawGraphs(); }
@@ -484,7 +506,6 @@ function drawAll(){ drawAnim(); drawGraphs(); }
 // ---------- painéis ----------
 function updatePanels(){
   const s = S;
-  $('vx0').textContent = s.x0 + ' m';
   $('vv0').textContent = fmt(s.v0,1) + ' m/s';
   $('va').textContent = fmt(s.a,1) + ' m/s²';
 
@@ -515,33 +536,17 @@ function updatePanels(){
   }
 
   const M = (typeof modeloEscolhido === 'function') ? modeloEscolhido() : null;
-  const linhaT = reached ?
-    't até a chegada: x(t) = 100 m &nbsp;→&nbsp; t = <b>' + fmt(t100,2) + ' s</b>' :
-    'com estes valores, o corredor não alcança a linha de chegada';
-  if(s.a === 0){
-    $('eqs').innerHTML =
-      '<b>MRU:</b> &nbsp; x(t) = x₀ + v·t = ' + s.x0 + ' + ' + fmt(s.v0,1) + '·t &nbsp;&nbsp;&nbsp; v = ' + fmt(s.v0,1) + ' m/s (constante)<br>' +
-      linhaT + linhaModelo(M);
-  } else {
-    $('eqs').innerHTML =
-      '<b>MRUV:</b> &nbsp; v(t) = v₀ + a·t = ' + fmt(s.v0,1) + ' + (' + fmt(s.a,1) + ')·t<br>' +
-      'x(t) = x₀ + v₀·t + ½·a·t² = ' + s.x0 + ' + ' + fmt(s.v0,1) + '·t + ½·(' + fmt(s.a,1) + ')·t²<br>' +
-      linhaT + linhaModelo(M);
-  }
-}
 
-function linhaModelo(M){
-  if(!M) return '';
-  const c = M.cx;
-  const eq = M.m === 'mru'
-    ? 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t'
-    : 'x(t) = ' + fmt(c[0],2) + ' + ' + fmt(c[1],2) + '·t + ' + fmt(c[2],3) + '·t²';
-  const extra = M.m === 'mru'
-    ? '&nbsp;→&nbsp; v = <b>' + fmt(c[1],2) + ' m/s</b>'
-    : '&nbsp;→&nbsp; v₀ = <b>' + fmt(c[1],2) + ' m/s</b>, &nbsp; a = <b>' + fmt(2*c[2],2) + ' m/s²</b>';
-  return '<br><b>Modelo ajustado às ' + M.pts.length + ' medidas (' +
-    (M.m==='mru'?'MRU':'MRUV') + '):</b> &nbsp;' + eq + extra +
-    ' &nbsp;&nbsp; desvio rms = ' + fmt(M.rms,3) + ' m';
+  // A descrição do movimento é a revelação: só aparece com o modelo estabelecido
+  // (modelo escolhido + prova concluída). Exceção: corredor em repouso, em que não
+  // há movimento a modelar e a mensagem é a única explicação disponível ao aluno.
+  // os resultados da prova são medidas de chegada: só existem depois de cruzá-la
+  const corridaConcluida = simTime >= tEnd - 1e-9;
+  $('resultados').hidden = !(corridaConcluida && reached);
+
+  const parado = (s.v0 === 0 && s.a === 0);
+  const definido = !!M && !M.incompleto && !M.insuf;
+  $('painelModelo').hidden = !(definido || parado);
 }
 
 // ---------- laço de animação ----------
@@ -554,6 +559,7 @@ function frame(ts){
   if(simTime >= tEnd){
     simTime = tEnd; playing = false;
     $('btnPlay').textContent = '▶ Iniciar';
+    updatePanels();          // a série ficou completa: o modelo pode ser estabelecido
   }
   drawAll();
   if(playing) requestAnimationFrame(frame);
@@ -563,7 +569,7 @@ $('btnPlay').addEventListener('click', ()=>{
   if(playing){
     playing = false; $('btnPlay').textContent = '▶ Continuar';
   } else {
-    if(simTime >= tEnd) simTime = 0;
+    if(simTime >= tEnd){ simTime = 0; updatePanels(); }   // nova corrida: série zerada
     playing = true; lastFrame = null;
     $('btnPlay').textContent = '⏸ Pausar';
     requestAnimationFrame(frame);
@@ -571,9 +577,9 @@ $('btnPlay').addEventListener('click', ()=>{
 });
 $('btnReset').addEventListener('click', recompute);
 
-['x0','v0','a'].forEach(id => $(id).addEventListener('input', recompute));
+['v0','a'].forEach(id => $(id).addEventListener('input', recompute));
 ['showAxes'].forEach(id => $(id).addEventListener('change', drawAll));
-$('modelo').addEventListener('change', drawAll);
+$('modelo').addEventListener('change', ()=>{ updatePanels(); drawAll(); });
 
 recompute();
 
@@ -602,7 +608,7 @@ recompute();
 
   // --- ajustes de controle: registra o valor final de cada arrasto (debounce) ---
   const pend = {};
-  [['x0','x₀'],['v0','v₀'],['a','a']].forEach(([id, nome])=>{
+  [['v0','v₀'],['a','a']].forEach(([id, nome])=>{
     $(id).addEventListener('input', ()=>{
       clearTimeout(pend[id]);
       pend[id] = setTimeout(()=> log('ajuste', nome, +$(id).value), 700);
@@ -620,9 +626,9 @@ recompute();
     const c = state();
     let classe = 'primeira';
     if(ultimaConfig){
-      const dif = ['x0','v0','a'].filter(k => c[k] !== ultimaConfig[k]);
+      const dif = ['v0','a'].filter(k => c[k] !== ultimaConfig[k]);
       classe = dif.length === 0 ? 'repeticao' :
-               dif.length === 1 ? ('um_parametro:' + (dif[0]==='x0'?'x₀':dif[0]==='v0'?'v₀':'a')) :
+               dif.length === 1 ? ('um_parametro:' + (dif[0]==='v0'?'v₀':'a')) :
                'varios_parametros:' + dif.length;
     }
     nExec++;

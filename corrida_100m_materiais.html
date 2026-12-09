@@ -83,22 +83,90 @@
       <h4>Modelo físico</h4>
       <p>Adota-se o modelo de Hill–Keller, em que a aceleração resulta de uma propulsão constante menos um termo resistivo proporcional à velocidade:</p>
       <p class="eqp">dv/dt = f − v/τ</p>
-      <p>cuja solução, a partir do repouso, é</p>
-      <p class="eqp">v(t) = v<sub>máx</sub>·(1 − e<sup>−t/τ</sup>) &nbsp;&nbsp; e &nbsp;&nbsp; x(t) = v<sub>máx</sub>·[t − τ(1 − e<sup>−t/τ</sup>)], &nbsp; com v<sub>máx</sub> = f·τ</p>
-      <p>É a mesma estrutura matemática da queda com arraste linear, com f no lugar de g e v<sub>máx</sub> no lugar da velocidade terminal. Daí os dois regimes-limite: para t ≪ τ, v ≈ f·t — um <b>MRUV</b> de aceleração a = f; para t ≫ τ, v → v<sub>máx</sub> — um <b>MRU</b>. A transição entre eles é o objeto da simulação.</p>
-      <p class="obs">Atenção: o termo resistivo não é o arraste do ar, que responde por parcela pequena do gasto do velocista. Trata-se de um limite biomecânico — a força que o músculo entrega diminui à medida que a velocidade de contração aumenta. A analogia com a queda é matemática, não física. O modelo também não descreve a desaceleração final por fadiga, visível nos últimos metros de provas reais.</p>
+      <p>A equação diz duas coisas ao mesmo tempo. A primeira é que existe um <b>teto</b>: quando v cresce até o ponto em que v/τ iguala f, a aceleração se anula e a velocidade para de crescer. Esse teto é a velocidade máxima,</p>
+      <p class="eqp">v<sub>máx</sub> = f·τ</p>
+      <p>A segunda é que o teto é atingido <b>assintoticamente</b>, e não em um instante definido: escrevendo a equação como dv/dt = (v<sub>máx</sub> − v)/τ, vê-se que a taxa de crescimento é proporcional ao que ainda falta para o teto. É a estrutura do decaimento exponencial, e τ é a constante de tempo desse processo. Integrando a partir do repouso:</p>
+      <p class="eqp">v(t) = v<sub>máx</sub>·(1 − e<sup>−t/τ</sup>) &nbsp;&nbsp; e &nbsp;&nbsp; x(t) = v<sub>máx</sub>·[t − τ(1 − e<sup>−t/τ</sup>)]</p>
+      <p class="obs">Nessas expressões t é contado <b>a partir da largada</b>, não a partir do tiro. O relógio oficial e o relógio do movimento estão deslocados de t<sub>r</sub>, e a simulação mantém essa distinção em toda parte: os pontos medidos são marcados no tempo oficial, e o ajuste exponencial trabalha com u = t − t<sub>r</sub>.</p>
+      <p>É a mesma estrutura matemática da queda com arraste linear, com f no lugar de g e v<sub>máx</sub> no lugar da velocidade terminal — o que permite reaproveitar com os estudantes toda a análise já feita na simulação <i>Queda dos corpos</i>.</p>
+
+      <h4>Os dois regimes-limite</h4>
+      <p>Expandindo a exponencial para t ≪ τ (e<sup>−t/τ</sup> ≈ 1 − t/τ + t²/2τ²):</p>
+      <p class="eqp">v ≈ f·t &nbsp;&nbsp; e &nbsp;&nbsp; x ≈ ½·f·t²</p>
+      <p>ou seja, um <b>MRUV de aceleração a = f</b>. O termo resistivo ainda é desprezível porque a velocidade é pequena; toda a propulsão se converte em aceleração. Para t ≫ τ, a exponencial se anula e sobra:</p>
+      <p class="eqp">v → v<sub>máx</sub> &nbsp;&nbsp; e &nbsp;&nbsp; x ≈ v<sub>máx</sub>·(t − τ)</p>
+      <p>um <b>MRU</b>. Vale observar o que aparece nessa reta assintótica: ela não passa pela origem, mas cruza o eixo dos tempos em t = τ. O atraso τ é exatamente a distância v<sub>máx</sub>·τ que o corredor <b>deixou de percorrer</b> durante a arrancada, em comparação com um corredor hipotético que já partisse com v<sub>máx</sub>. Nos gráficos da simulação, as duas retas tracejadas são justamente esses dois limites, e o afastamento entre a curva medida e cada uma delas mostra onde cada regime deixa de valer.</p>
+
+      <h4>O tempo característico τ e o fim da transição</h4>
+      <p>Como a aproximação ao teto é assintótica, não existe um instante em que a transição "termina". Adota-se então um critério convencional: a simulação assinala na pista a marca em que v = 95% de v<sub>máx</sub>. Impondo 1 − e<sup>−t/τ</sup> = 0,95:</p>
+      <p class="eqp">t<sub>95</sub> = τ·ln 20 ≈ 3,00·τ</p>
+      <p>e a distância correspondente é d<sub>95</sub> = v<sub>máx</sub>·(t<sub>95</sub> − 0,95·τ) ≈ 2,05·v<sub>máx</sub>·τ. Com os valores de referência (f = 9,0 m/s², τ = 1,37 s), t<sub>95</sub> ≈ 4,10 s e d<sub>95</sub> ≈ 34,6 m — cerca de um terço da prova é fase de transição. Note que d<sub>95</sub> cresce com o <b>produto</b> f·τ² : corredores com τ grande demoram mais a chegar ao regime uniforme, e é possível ajustar os controles até que d<sub>95</sub> ultrapasse os 100 m, caso em que a prova inteira acontece na transição.</p>
+
+      <h4>O tempo da prova</h4>
+      <p>O tempo oficial é a soma de duas parcelas de naturezas diferentes:</p>
+      <p class="eqp">t<sub>oficial</sub> = t<sub>r</sub> + t<sub>corrida</sub></p>
+      <p>O tempo de reação é um dado fisiológico, externo ao modelo do movimento; entra como translação rígida no eixo dos tempos e, portanto, aparece integralmente no resultado (um centésimo perdido na largada é um centésimo perdido na prova). Já o tempo de corrida sai de x(t<sub>corrida</sub>) = 100 m, uma equação <b>transcendente</b>: não há solução em forma fechada, e a simulação a resolve por bisseção. Para t ≫ τ, porém, vale a estimativa assintótica</p>
+      <p class="eqp">t<sub>corrida</sub> ≈ 100/v<sub>máx</sub> + τ</p>
+      <p>que é excelente na prática — com os valores de referência dá 9,48 s, contra 9,479 s do cálculo numérico. A leitura é direta: <b>a prova custa o tempo de percorrer 100 m à velocidade máxima, mais uma penalidade de exatamente τ pela arrancada</b>. Isso torna quantitativa a discussão do Roteiro 4: entre dois corredores com o mesmo v<sub>máx</sub> = f·τ, vence o de menor τ, e a diferença de tempo é simplesmente Δτ.</p>
+      <p class="obs">A velocidade média da prova, 100 m / t<sub>oficial</sub>, fica bem abaixo de v<sub>máx</sub> (10,39 m/s contra 12,33 m/s nos valores de referência). O déficit vem de duas fontes distintas — o tempo de reação e a arrancada — e separá-las é um bom exercício de interpretação.</p>
+
+      <h4>As forças (opção "vetores de força")</h4>
+      <p>Ativando o DCL, a simulação isola o corredor como partícula de 75 kg e mostra quatro forças. As duas verticais, peso e normal, equilibram-se (735 N cada) porque o movimento é horizontal. As duas horizontais são a propulsão e a resistência:</p>
+      <p class="eqp">F = m·f = 675 N &nbsp;&nbsp; (constante) &nbsp;&nbsp;&nbsp; R = m·v/τ &nbsp;&nbsp; (cresce com v)</p>
+      <p>No instante da largada R = 0 e a resultante é máxima; à medida que v cresce, R aumenta e a resultante diminui, até que em v = v<sub>máx</sub> as duas horizontais se igualam (675 N) e a resultante se anula. Observar as setas ao longo da corrida é a forma mais direta de ver <b>por que</b> a aceleração decai: nada muda na propulsão, é a resistência que come a resultante.</p>
+      <p class="obs">Atenção: esse termo resistivo não é o arraste do ar, que responde por parcela pequena do gasto do velocista. Trata-se de um limite biomecânico — a relação força–velocidade do músculo, descrita por Hill: a força que a fibra entrega diminui à medida que a velocidade de contração aumenta. A analogia com a queda é matemática, não física.</p>
+
+      <h4>Das medidas aos modelos: o que cada ajuste revela</h4>
+      <p>Os pontos dos gráficos não são a curva teórica amostrada: são <b>medidas simuladas</b>, obtidas como em uma pista instrumentada — registra-se o instante de passagem por cada marca de 10 m. As velocidades não são medidas diretamente; são calculadas por Δx/Δt entre marcas consecutivas e atribuídas ao <b>instante médio</b> do intervalo. Essa escolha é deliberada e tem consequência: o primeiro ponto de velocidade, referente ao trecho 0–10 m, vale apenas ≈ 5,5 m/s, menos da metade de v<sub>máx</sub>, e nenhum ponto do gráfico coincide com a velocidade instantânea de pico.</p>
+      <p>Com os valores de referência, os três ajustes por mínimos quadrados sobre as onze medidas de posição produzem:</p>
+      <table class="tab">
+        <tr><th>Modelo</th><th>Resultado do ajuste</th><th>Desvio rms</th></tr>
+        <tr><td>MRU</td><td>x = −9,63 + 11,08·t</td><td>3,21 m</td></tr>
+        <tr><td>MRUV</td><td>x = −3,44 + 7,47·t + 0,358·t²&nbsp; (a = 0,72 m/s²)</td><td>1,48 m</td></tr>
+        <tr><td>Exponencial</td><td>v<sub>máx</sub> = 12,33 m/s, τ = 1,37 s</td><td>≈ 0</td></tr>
+      </table>
+      <p>Cada linha ensina algo distinto. O <b>MRU</b> tem desvio grande e falha de modo visível na arrancada; sua velocidade ajustada, 11,08 m/s, não é v<sub>máx</sub> nem a velocidade média da prova — é um compromisso sem significado físico, e o intercepto de −9,63 m não corresponde ao −v<sub>máx</sub>·τ = −16,9 m da assíntota verdadeira, porque os pontos iniciais puxam a reta.</p>
+      <p>O <b>MRUV</b> é o caso mais instrutivo: o desvio cai pela metade, a parábola parece razoável, e ainda assim o modelo é <b>fisicamente falso</b>. A aceleração que ele devolve, 0,72 m/s², está uma ordem de grandeza abaixo da aceleração real da largada (a = f = 9,0 m/s²). O ajuste encontrou a parábola que melhor acomoda um movimento que não é parabólico; o número resultante não mede aceleração nenhuma. É a demonstração concreta de que <b>reduzir o resíduo não é o mesmo que acertar o modelo</b> — e a razão de o Roteiro 1 pedir que os três sejam testados.</p>
+      <p>O <b>exponencial</b> recupera os parâmetros com que a corrida foi gerada, com resíduo nulo até o arredondamento. Cabe dizer isso aos estudantes com franqueza: aqui o ajuste perfeito é um teste de consistência interna, porque as medidas foram produzidas pelo próprio modelo e sem ruído. Com parciais de uma corrida real haveria dispersão, e o mérito do modelo teria de ser julgado pela comparação com os outros dois e pela plausibilidade dos parâmetros, não por um rms próximo de zero.</p>
+      <p class="obs">Detalhe técnico: o ajuste exponencial não é linear nos parâmetros. A simulação varre τ de 0,30 a 3,00 s em passos de 0,005 s e, para cada valor, resolve linearmente para v<sub>máx</sub>, retendo o par de menor soma dos quadrados. O tempo de reação é tratado como conhecido, não ajustado.</p>
 
       <h4>Parâmetros da simulação</h4>
       <table class="tab">
         <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
         <tr><td>Força propulsora específica f</td><td>3,0 a 12,0 m/s²</td><td>velocista de elite: ≈ 9 a 10 m/s²</td></tr>
         <tr><td>Tempo característico τ</td><td>0,50 a 2,00 s</td><td>velocista de elite: ≈ 1,2 a 1,4 s</td></tr>
-        <tr><td>Tempo de reação t<sub>r</sub></td><td>0 a 0,300 s</td><td>abaixo de 0,100 s: queima da largada</td></tr>
+        <tr><td>Tempo de reação t<sub>r</sub></td><td>0 a 0,400 s</td><td>abaixo de 0,100 s: queima da largada</td></tr>
+        <tr><td>Unidade de velocidade</td><td>m/s (padrão) ou km/h</td><td>seletor na barra de opções</td></tr>
         <tr><td>Velocidade máxima v<sub>máx</sub></td><td>f·τ (resultado)</td><td>recorde humano ≈ 12,4 m/s</td></tr>
       </table>
+      <p class="obs">Os valores iniciais (f = 9,0 m/s², τ = 1,37 s, t<sub>r</sub> = 0,146 s) reproduzem os parciais de 10 m de uma prova de 100 m em 9,58 s. Massa de referência para o DCL: 75 kg.</p>
+
+      <h4>Situações que a simulação sinaliza</h4>
+      <p>Três combinações de parâmetros produzem avisos, e cada uma abre uma discussão:</p>
+      <p><b>t<sub>r</sub> &lt; 0,100 s</b> — queima de largada. O limite não é arbitrário nem puramente regulamentar: é o menor tempo em que se admite que um ser humano possa <i>reagir</i> ao estímulo sonoro. Abaixo dele, presume-se antecipação, e a World Athletics desclassifica o atleta.</p>
+      <p><b>v<sub>máx</sub> &gt; 12,4 m/s</b> — acima da maior velocidade instantânea já registrada. O modelo continua matematicamente consistente; o que deixou de existir é o corredor. Bom momento para separar validade interna de um modelo e plausibilidade física dos seus parâmetros.</p>
+      <p><b>d<sub>95</sub> ≥ 100 m</b> — o corredor cruza a chegada ainda acelerando de forma apreciável. Não há trecho aproximadamente uniforme, e o MRU perde qualquer utilidade como descrição de parte alguma da prova. É o que ocorre, por exemplo, com τ grande: a fase de transição engole a corrida inteira.</p>
+
+      <h4>Quem corre, e com que parâmetros</h4>
+      <p>A simulação vem configurada com um velocista de elite, mas os controles alcançam corredores bem mais comuns — e a comparação é um dos melhores usos da simulação, porque põe o estudante diante de números sobre o próprio corpo. Os valores abaixo são estimativas:</p>
+      <table class="tab">
+        <tr><th>Perfil</th><th>f</th><th>τ</th><th>t<sub>r</sub></th><th>v<sub>máx</sub></th><th>100 m em</th></tr>
+        <tr><td>Velocista de elite</td><td>9,0 a 9,8 m/s²</td><td>1,24 a 1,37 s</td><td>0,13 a 0,17 s</td><td>44 km/h</td><td>9,6 s</td></tr>
+        <tr><td>Corredor amador treinado</td><td>≈ 7,0 m/s²</td><td>≈ 1,20 s</td><td>≈ 0,20 s</td><td>30 km/h</td><td>13,3 s</td></tr>
+        <tr><td>Adulto ativo, sem treino de velocidade</td><td>≈ 5,8 m/s²</td><td>≈ 1,15 s</td><td>≈ 0,25 s</td><td>24 km/h</td><td>16,4 s</td></tr>
+        <tr><td>Adulto sedentário</td><td>≈ 4,8 m/s²</td><td>≈ 1,10 s</td><td>≈ 0,28 s</td><td>19 km/h</td><td>20,3 s</td></tr>
+      </table>
+      <p class="obs">Convém ser explícito com os estudantes sobre o estatuto desses números. Só a primeira linha vem de dados: f e τ foram ajustados aos parciais de 10 m de uma corrida real de 9,58 s. As outras três foram construídas ao contrário — escolhemos parâmetros que fazem o modelo devolver tempos e velocidades máximas plausíveis para cada perfil, e não medimos ninguém. Servem para dar ordem de grandeza e para comparar, não como referência bibliográfica. Um bom exercício é justamente pedir que a turma teste essas estimativas contra tempos que os próprios estudantes consigam cronometrar.</p>
+      <p>Três coisas aparecem quando se percorre a tabela de cima para baixo. O tempo de reação <b>cresce</b> — reagir depressa ao tiro é habilidade treinável, e o velocista treina isso. O tempo característico τ <b>diminui</b> ligeiramente, o que à primeira vista parece contraditório: o corredor mais lento chega mais depressa à sua velocidade máxima. Não há contradição, porque a velocidade máxima dele é muito menor: τ = v<sub>máx</sub>/f mede o tempo de chegar ao próprio teto, não ao teto de outro. E a distância de transição d<sub>95</sub> encolhe de 35 m para 12 m — o adulto sedentário passa quase toda a prova em MRU, enquanto o velocista de elite gasta um terço da pista acelerando.</p>
+
+      <h4>Velocidades em km/h</h4>
+      <p>Um seletor permite exibir as velocidades em km/h em vez de m/s, e a troca alcança os cartões, o eixo do gráfico de velocidade e os textos. É uma boa oportunidade para duas discussões de aula.</p>
+      <p>A primeira é a <b>conversão em si</b>, feita sobre números que interessam: 1 m/s = 3,6 km/h porque um metro por segundo são 3600 metros por hora, isto é, 3,6 km/h. Vale fazer a conta uma vez com atenção e depois usá-la à vontade — 12,33 m/s viram 44,4 km/h, e o número deixa de ser abstrato.</p>
+      <p>A segunda é a <b>ordem de grandeza</b>. Que um ser humano alcance 44 km/h costuma surpreender: é a velocidade de um carro em rua residencial, e mais que o dobro do que a maioria das pessoas atinge. Também vale comparar v<sub>máx</sub> com a velocidade média da prova, 37,4 km/h no caso do elite — a diferença de 7 km/h é o preço do tempo de reação e da arrancada, e fica bem mais palpável nessa unidade.</p>
+      <p class="obs">Nos roteiros que envolvem cálculo, o m/s continua sendo a unidade de trabalho: f está em m/s², e v<sub>máx</sub> = f·τ só fecha diretamente em m/s. O seletor serve para ler e comparar, não para calcular.</p>
 
       <h4>Hipóteses e limitações</h4>
-      <p class="obs">O corredor é tratado como partícula em movimento retilíneo, com f e τ constantes ao longo da prova. Não são modeladas a saída dos blocos, a variação da passada nem a fadiga. O tempo oficial é a soma do tempo de reação com o tempo de corrida — decomposição que a simulação exibe separadamente.</p>
+      <p class="obs">O corredor é tratado como partícula em movimento retilíneo, com f e τ constantes ao longo da prova. Não são modeladas a saída dos blocos (na realidade o atleta não parte do repouso puro, e a mecânica das primeiras passadas difere da corrida plena), a variação de comprimento e frequência da passada, nem a fadiga — de modo que a desaceleração observada nos últimos metros de provas reais está ausente. O modelo também prevê aceleração máxima exatamente em t = 0, o que superestima a arrancada nos primeiros décimos. Nada disso invalida seu uso: para os fins de um curso introdutório, o modelo captura com precisão notável a única coisa que importa aqui — a transição entre dois regimes idealizados que os estudantes já conhecem separadamente.</p>
     </div>
   </details>
 
@@ -125,6 +193,12 @@
         <span class="tag">Roteiro 4</span>
         <h3>Arrancada ou velocidade final?</h3>
         <p>Encontrar duas combinações de f e τ que produzam a mesma velocidade máxima (lembrando que v<sub>máx</sub> = f·τ) mas tempos de prova diferentes. Determinar em que trecho da pista a diferença se estabelece e discutir que qualidade física distingue os dois corredores.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 5</span>
+        <h3>Quanto eu corro?</h3>
+        <p>Cada estudante estima o próprio tempo nos 100 m — ou, melhor, a turma cronometra alguns voluntários numa quadra. De posse do tempo, ajustar os controles da simulação até reproduzi-lo, e anotar os valores de f, τ e t<sub>r</sub> encontrados. Passar o mostrador para km/h e comparar a própria velocidade máxima com os 44 km/h do velocista de elite. Discutir: o tempo de reação explica a diferença? Quanto dela vem da velocidade máxima e quanto vem da arrancada?</p>
+        <p>Chamar atenção para o fato de que existem muitas combinações de f e τ que dão o mesmo tempo total, e que um único cronômetro não permite separá-las. Para isso seriam precisos os parciais — que é exatamente o que a simulação mede nos Roteiros 1 e 2.</p>
       </div>
     </div>
   </details>

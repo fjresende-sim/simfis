@@ -11,7 +11,6 @@
     --cx:#1565c0;   /* componente x */
     --cy:#e65100;   /* componente y / esfera */
     --peso:#c62828; /* peso P */
-    --ar:#00897b;   /* força de arraste F_ar */
     --warn:#b71c1c; --ok:#2e7d32;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -59,18 +58,14 @@
   .status{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500}
   .status.ok{background:#e8f5e9;color:var(--ok)}
   .status.hist{background:#fff8e1;color:#8d6e00}
-  .eq{
-    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
-    font-family:"Cambria Math",Georgia,serif;font-size:1.02rem;color:var(--muted);line-height:1.9;
-  }
-  .eq b{color:var(--ink)}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>Lançamento de corpos</h1>
-    <p>Uma esfera lançada de uma altura h, com velocidade v₀ e ângulo θ. Compare a trajetória com e sem arraste.</p>
+    <p>Uma esfera lançada de uma altura h, com velocidade v₀ e ângulo θ. Observe como os movimentos em x e em y se compõem.</p>
   </header>
 
   <div class="simgrid">
@@ -85,7 +80,6 @@
 
   <div class="panel side">
     <div class="toggles">
-      <label><input type="checkbox" id="drag" checked> Arraste do ar ligado</label>
       <label><input type="checkbox" id="showAxes"> Sistema de coordenadas</label>
     </div>
     <div class="controls">
@@ -111,7 +105,7 @@
         <option value="0.1">⅒×</option>
       </select>
     </div>
-    <div class="fixinfo">Esfera de massa m = <b id="vmFix"></b> e coeficiente de arraste b = <b id="vbFix"></b></div>
+    <div class="fixinfo">Esfera maciça de massa m = <b id="vmFix"></b></div>
   </div>
   </div>
 
@@ -135,7 +129,6 @@
 
   <div class="panel">
     <div class="status ok" id="status"></div>
-    <div class="eq" id="eqs"></div>
   </div>
 </div>
 
@@ -151,25 +144,22 @@ const cvY = $('cvY'),   ctxY = cvY.getContext('2d');
 const cvVx = $('cvVx'), ctxVx = cvVx.getContext('2d');
 const cvVy = $('cvVy'), ctxVy = cvVy.getContext('2d');
 
-// esfera padrão de laboratório (parâmetros fixos do modelo de arraste linear)
+// esfera maciça padrão de laboratório
 const M_ESFERA = 0.2;   // kg
-const B_ESFERA = 0.3;   // kg/s
 
 function state(){
   return {
     v0: +$('v0').value,
     th: +$('th').value,           // graus
     h:  +$('h').value,
-    m:  M_ESFERA,
-    b:  B_ESFERA,
-    drag: $('drag').checked
+    m:  M_ESFERA
   };
 }
 
-// ---------- integração numérica (arraste implícito, y positivo para cima) ----------
-function simulate(m, bEff, v0, thRad, h){
+// ---------- integração numérica (y positivo para cima; única força é o peso) ----------
+function simulate(v0, thRad, h){
   const vx0 = v0*Math.cos(thRad), vy0 = v0*Math.sin(thRad);
-  // estimativa do tempo de voo sem arraste, para escolher dt
+  // tempo de voo analítico, usado só para escolher o passo de integração
   const tRef = (vy0 + Math.sqrt(vy0*vy0 + 2*g*Math.max(h,0)))/g || 0.5;
   const dt = Math.max(tRef/8000, 1e-5);
   const t=[0], x=[0], y=[h], vx=[vx0], vy=[vy0];
@@ -177,9 +167,7 @@ function simulate(m, bEff, v0, thRad, h){
   let yMax = h, steps = 0;
   const maxSteps = 400000;
   while(steps < maxSteps){
-    const k = 1 + (bEff/m)*dt;
-    vxi = vxi / k;
-    vyi = (vyi - g*dt) / k;
+    vyi = vyi - g*dt;
     xi += vxi*dt;
     yi += vyi*dt;
     ti += dt;
@@ -196,16 +184,14 @@ function simulate(m, bEff, v0, thRad, h){
 }
 
 // ---------- estado global ----------
-let S = null, traj = null, trajRef = null;
+let S = null, traj = null;
 let tEnd = 1, simTime = 0, playing = false, lastFrame = null;
 
 function recompute(){
   S = state();
   const thRad = S.th * Math.PI/180;
-  const bEff = (S.drag ? S.b : 0);
-  traj = simulate(S.m, bEff, S.v0, thRad, S.h);
-  trajRef = simulate(S.m, 0, S.v0, thRad, S.h);   // referência sem ar
-  tEnd = Math.max(traj.tFall, trajRef.tFall, 0.05);
+  traj = simulate(S.v0, thRad, S.h);
+  tEnd = Math.max(traj.tFall, 0.05);
   simTime = 0; playing = false; lastFrame = null;
   $('btnPlay').textContent = '▶ Iniciar';
   updatePanels();
@@ -250,8 +236,8 @@ function drawAnim(){
   }
 
   // escala isotrópica (mesmo px/m nos dois eixos, para não distorcer a trajetória)
-  const xMax = Math.max(traj.alcance, trajRef.alcance, 0.5);
-  const yMax = Math.max(traj.yMax, trajRef.yMax, S.h, 0.5);
+  const xMax = Math.max(traj.alcance, 0.5);
+  const yMax = Math.max(traj.yMax, S.h, 0.5);
   const scale = Math.min((W - origX - 76)/xMax, (floorY - topY - 30)/yMax);
   const px = x => origX + x*scale;
   const py = y => floorY - y*scale;
@@ -266,39 +252,12 @@ function drawAnim(){
     ctxA.strokeRect(px(0) - 16, py(S.h), 32, floorY - py(S.h));
   }
 
-  const withRef = S.drag && S.b > 0;
-
-  // trajetória de referência sem ar (tracejada), desenhada conforme o tempo passa
-  if(withRef && simTime > 0){
-    ctxA.setLineDash([7,5]); ctxA.strokeStyle = '#8a97a4'; ctxA.lineWidth = 1.6;
-    ctxA.beginPath();
-    let last = null, started = false;
-    for(let i = 0; i < trajRef.t.length; i++){
-      if(trajRef.t[i] > simTime) break;
-      const xx = px(trajRef.x[i]), yy = py(trajRef.y[i]) - off;
-      if(!started){ ctxA.moveTo(xx,yy); started = true; } else ctxA.lineTo(xx,yy);
-      last = [xx, yy];
-    }
-    ctxA.stroke(); ctxA.setLineDash([]);
-    if(last){
-      ctxA.fillStyle = '#8a97a4'; ctxA.font = '13px "Segoe UI", Arial'; ctxA.textAlign='left';
-      ctxA.fillText('sem arraste', last[0] + 12, last[1] - 10);
-    }
-  }
-
   // rastro estroboscópico (pontos em intervalos de tempo iguais)
   const dtS = tEnd/22;
   ctxA.fillStyle = 'rgba(230,81,0,0.55)';
   for(let tt = 0; tt <= simTime && tt <= traj.tFall; tt += dtS){
     const p = sample(traj, tt);
     ctxA.beginPath(); ctxA.arc(px(p.x), py(p.y) - off, 3, 0, 2*Math.PI); ctxA.fill();
-  }
-
-  // esfera "sem arraste", no mesmo instante (permanece onde pousou)
-  if(withRef && simTime > 0){
-    const pr = sample(trajRef, simTime);
-    ctxA.strokeStyle = '#1565c0'; ctxA.lineWidth = 2.5;
-    ctxA.beginPath(); ctxA.arc(px(pr.x), py(pr.y) - off, R, 0, 2*Math.PI); ctxA.stroke();
   }
 
   // vetor v0 na origem (condição inicial) — some após o lançamento
@@ -488,40 +447,15 @@ function updatePanels(){
   $('rH').textContent = fmtA(traj.yMax) + ' m';
   $('rT').textContent = fmt(traj.tFall,2) + ' s';
 
-  const dOn = s.drag && s.b > 0;
   const vertical = s.th >= 89.5;
   const st = $('status');
+  st.className = 'status ok';
   if(s.v0 === 0){
-    st.className = dOn ? 'status hist' : 'status ok';
-    st.textContent = dOn ?
-      '⚠ Com ar, v₀ = 0: queda a partir do repouso, com arraste — compare com a simulação Queda dos corpos.' :
-      '✓ Sem ar, v₀ = 0: queda livre a partir do repouso — o mesmo movimento da simulação Queda dos corpos.';
-  } else if(!dOn){
-    st.className = 'status ok';
-    st.textContent = vertical ?
-      '✓ Sem ar, lançamento vertical: movimento apenas no eixo y, com a = −g na subida e na descida.' :
-      '✓ Sem ar (vácuo): trajetória parabólica e simétrica — vₓ constante e vy variando uniformemente (a = −g).';
+    st.textContent = '✓ v₀ = 0: queda livre a partir do repouso — o mesmo movimento da simulação Queda dos corpos.';
+  } else if(vertical){
+    st.textContent = '✓ Lançamento vertical: movimento apenas no eixo y, com a = −g na subida e na descida.';
   } else {
-    st.className = 'status hist';
-    st.textContent = vertical ?
-      '⚠ Com ar, lançamento vertical: a subida é mais rápida que a descida — na volta, o corpo tende à velocidade terminal.' :
-      '⚠ Com ar: alcance e altura máxima menores e trajetória assimétrica — a descida é mais íngreme e mais lenta que a subida. Compare com a curva tracejada.';
-  }
-
-  const thR = s.th*Math.PI/180;
-  const vx0 = s.v0*Math.cos(thR), vy0 = s.v0*Math.sin(thR);
-  if(dOn){
-    const vT = s.m*g/s.b, tau = s.m/s.b;
-    $('eqs').innerHTML =
-      '<b>2ª lei de Newton (y positivo para cima):</b> &nbsp; m·dvₓ/dt = −b·vₓ &nbsp;&nbsp; m·dv<sub>y</sub>/dt = −mg − b·v<sub>y</sub><br>' +
-      'vₓ(t) = v₀ₓ·e^(−t/τ), &nbsp; com v₀ₓ = v₀·cos θ = ' + fmt(vx0,1) + ' m/s<br>' +
-      'v<sub>y</sub>(t) = −v_T + (v₀<sub>y</sub> + v_T)·e^(−t/τ), &nbsp; com v₀<sub>y</sub> = v₀·sen θ = ' + fmt(vy0,1) +
-      ' m/s<br>Parâmetros do modelo de arraste: &nbsp; v_T = <b>' + fmt(vT, vT<5?2:1) + ' m/s</b> &nbsp;e&nbsp; τ = ' + fmt(tau,2) + ' s';
-  } else {
-    $('eqs').innerHTML =
-      '<b>Sem arraste:</b> &nbsp; vₓ = v₀·cos θ = ' + fmt(vx0,1) + ' m/s (constante) &nbsp;&nbsp; v<sub>y</sub>(t) = v₀·sen θ − g·t, &nbsp; com v₀·sen θ = ' + fmt(vy0,1) + ' m/s<br>' +
-      'x(t) = vₓ·t &nbsp;&nbsp;&nbsp; y(t) = h + v₀·sen θ·t − ½·g·t²<br>' +
-      't<sub>voo</sub> = [v₀·sen θ + √((v₀·sen θ)² + 2gh)]/g = <b>' + fmt(traj.tFall,2) + ' s</b> &nbsp;&nbsp;→&nbsp;&nbsp; A = vₓ·t<sub>voo</sub> = <b>' + fmtA(traj.alcance) + ' m</b>';
+    st.textContent = '✓ vₓ constante e v_y variando uniformemente (a = −g): a composição dos dois dá a parábola.';
   }
 }
 
@@ -553,11 +487,9 @@ $('btnPlay').addEventListener('click', ()=>{
 $('btnReset').addEventListener('click', recompute);
 
 ['v0','th','h'].forEach(id => $(id).addEventListener('input', recompute));
-['drag'].forEach(id => $(id).addEventListener('change', recompute));
 ['showAxes'].forEach(id => $(id).addEventListener('change', drawAll));
 
 $('vmFix').textContent = (M_ESFERA*1000).toLocaleString('pt-BR') + ' g';
-$('vbFix').textContent = fmt(B_ESFERA,2) + ' kg/s';
 recompute();
 </script>
 </body>

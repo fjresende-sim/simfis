@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano inclinado</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --cv:#e65100;   /* bloco / aceleração */
+    --catr:#6a1b9a; /* atrito */
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1320px;margin:0 auto}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+  .lateral{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+  .lateral .panel{padding:14px 16px}
+  @media (max-width:920px){
+    .layout{grid-template-columns:1fr}
+    .lateral{position:static;max-height:none;overflow:visible}
+  }
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .panel h2{font-size:1.05rem;font-weight:600;margin-bottom:10px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  button.sec:hover{background:#eef1f4}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.98rem}
+  .playbar .t b{color:var(--ink)}
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .ctrl.viva label span::after{content:' ●';color:var(--cv);font-size:.72em;vertical-align:.12em}
+  .toggles{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);align-items:flex-start}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles label.off{opacity:.45;cursor:default}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+  .chave{display:flex;align-items:center;gap:10px;font-size:.98rem;font-weight:600;
+    padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#f6f8fa;margin-bottom:14px;cursor:pointer}
+  .chave input{width:18px;height:18px;accent-color:#6a1b9a;cursor:pointer}
+  .cenarios{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .cenarios label{display:flex;align-items:center;gap:10px;font-size:.95rem;font-weight:600;
+    padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#f6f8fa;cursor:pointer}
+  .cenarios label:has(input:checked){border-color:#1565c0;background:#eef4fb;color:#1565c0}
+  .cenarios input{accent-color:#1565c0;width:16px;height:16px;cursor:pointer}
+
+  .cadeia{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+  .et{flex:1 1 100%;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .et .lbl{font-size:.88rem;color:var(--muted);line-height:1.35;margin-bottom:6px}
+  .et .lbl i{font-style:normal;font-family:"Cambria Math",Georgia,serif;color:var(--ink)}
+  .et .val{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .et.atr .val{color:var(--catr)}
+  .status{margin-bottom:16px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500;line-height:1.5}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.rep{background:#ede7f6;color:#4a148c}
+  .status.inercia{background:#e3f2fd;color:#0d47a1}
+  .status.bad{background:#ffebee;color:var(--warn)}
+  sub{font-size:.70em;margin-left:-1px;letter-spacing:0;vertical-align:-.28em;line-height:0}
+  details.limites summary{cursor:pointer;font-weight:600;font-size:1.02rem}
+  details.limites ul{margin:10px 0 0 20px;line-height:1.6;font-size:.95rem}
+  details.limites li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Plano inclinado</h1>
+    <p>Um bloco sobre um plano inclinado, com ou sem atrito, solto ou puxado por uma força T ao longo do plano. Altere a inclinação durante a execução e observe o que acontece.</p>
+  </header>
+
+  <div class="layout">
+    <div class="principal">
+      <div class="panel">
+        <div class="playbar">
+          <button id="btnPlay">▶ Iniciar</button>
+          <button id="btnReset" class="sec">↺ Reiniciar</button>
+          <span class="t" id="tClock">v = <b>0,00 m/s</b> &nbsp;·&nbsp; a = <b>0,00 m/s²</b></span>
+        </div>
+        <canvas id="cvAnim" width="1000" height="580"></canvas>
+      </div>
+
+      <div class="panel" id="painelGraf" hidden>
+        <h2 id="tituloGraf">Força de atrito em função da inclinação do plano</h2>
+        <canvas id="cvF" width="1000" height="330"></canvas>
+      </div>
+
+      <div class="status ok" id="status"></div>
+
+      <div class="panel">
+        <details class="limites">
+          <summary>O modelo e seus limites</summary>
+          <ul>
+            <li>O bloco é tratado como partícula, sobre um plano rígido e perfeitamente reto. O atrito é o modelo clássico: f<sub>e</sub> ≤ μ<sub>e</sub>·N em repouso e f<sub>c</sub> = μ<sub>c</sub>·N em movimento, com coeficientes constantes (μ<sub>c</sub> ≤ μ<sub>e</sub>), independentes da velocidade e da área de contato.</li>
+            <li>No segundo cenário, o fio é ideal (inextensível e de massa desprezível), fica sempre paralelo ao plano e a tração T é a que você escolhe, mantida constante até que você a altere.</li>
+            <li>A inclinação pode ser alterada durante a execução, como numa rampa que se levanta devagar: o bloco acompanha o plano, sem efeitos de rotação, e conserva a velocidade ao longo dele.</li>
+            <li>Não há resistência do ar, e g = 9,8 m/s². O plano é ilimitado: a cena acompanha o bloco, e as marcas do rastro ficam fixas no plano.</li>
+            <li>As setas do diagrama de forças partem todas do centro do bloco e têm comprimento comprimido (proporcional a √F), com um mínimo que as mantém visíveis fora do bloco. Elas indicam direção, sentido e a ordem de grandeza das forças; os módulos estão nos rótulos, e os comprimentos não são proporcionais a eles.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+
+    <aside class="lateral">
+      <div class="panel">
+        <div class="cenarios" role="radiogroup" aria-label="Cenário">
+          <label><input type="radio" name="cen" value="1" checked> Bloco solto no plano</label>
+          <label><input type="radio" name="cen" value="2"> Bloco puxado plano acima</label>
+        </div>
+        <label class="chave"><input type="checkbox" id="atrito" checked> Plano com atrito</label>
+        <div class="controls">
+          <div class="ctrl">
+            <label><span>Massa do bloco m</span> <b id="vm">2,0 kg</b></label>
+            <input type="range" id="m" min="0.5" max="5" step="0.1" value="2">
+          </div>
+          <div class="ctrl viva">
+            <label><span>Inclinação do plano θ</span> <b id="vth">30,0°</b></label>
+            <input type="range" id="th" min="0" max="60" step="0.1" value="30">
+          </div>
+          <div class="ctrl viva" id="ctrlT" hidden>
+            <label><span>Força de tração T</span> <b id="vT">20,00 N</b></label>
+            <input type="range" id="T" min="0" max="70" step="0.01" value="20">
+          </div>
+          <div class="ctrl" id="ctrlUe">
+            <label><span>Coef. de atrito estático μ<sub>e</sub></span> <b id="vue">0,50</b></label>
+            <input type="range" id="ue" min="0" max="1" step="0.01" value="0.50">
+          </div>
+          <div class="ctrl" id="ctrlUc">
+            <label><span>Coef. de atrito cinético μ<sub>c</sub></span> <b id="vuc">0,40</b></label>
+            <input type="range" id="uc" min="0" max="0.5" step="0.01" value="0.40">
+          </div>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="showForces"> Vetores de força (DCL)</label>
+          <label id="lblComp" class="off"><input type="checkbox" id="showComp" disabled> Componentes do peso</label>
+          <div class="speedrow">
+            <label for="speed">Velocidade da animação</label>
+            <select id="speed">
+              <option value="1">1×</option>
+              <option value="0.5" selected>½×</option>
+              <option value="0.25">¼×</option>
+              <option value="0.1">⅒×</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="painelCadeia" hidden>
+        <div class="cadeia">
+          <div class="et atr" id="etLim">
+            <div class="lbl" id="lblLim"></div>
+            <div class="val" id="rLim">—</div>
+          </div>
+          <div class="et atr" id="etDesc">
+            <div class="lbl" id="lblDesc"></div>
+            <div class="val" id="rDesc">—</div>
+          </div>
+          <div class="et atr" id="etF">
+            <div class="lbl" id="lblF"></div>
+            <div class="val" id="rF">—</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt  = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const zr   = (v,d) => Math.abs(v) < 0.5*Math.pow(10,-d) ? 0 : v;   // evita "-0,0"
+const fmtS = (v,d=1) => fmt(zr(v,d), d);
+const DEG  = Math.PI/180;
+
+const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
+const cvF = $('cvF'),   ctxF = cvF.getContext('2d');
+
+const G     = 9.8;
+const TMAX  = 70;       // N — fundo de escala da tração (cobre o pior caso: m = 5 kg, μe = 1, θ = 45°, que exige 69,3 N)
+const DTS   = 0.15;     // s — intervalo entre marcas do rastro estroboscópico
+const PPM   = 90;       // px por metro na cena
+const XH    = 1.5;      // m — deslocamento do bloco, a partir do centro, antes de a câmera passar a acompanhá-lo
+const VLIM  = 1e-9;
+const AEQ   = 0.015;    // m/s² — abaixo disto a resultante é tida como nula na leitura
+
+let M = 2.0, THD = 30, TH = THD*DEG, TAP = 0, UE = 0.50, UC = 0.40, comAtrito = true, cenario = 1;
+let PW = 0, N = 0, WX = 0, FEMAX = 0, FC = 0;
+
+// x é medido ao longo do plano, positivo para cima; v e a têm o mesmo sinal
+let x = 0, v = 0, tSim = 0, playing = false, lastFrame = null;
+let rastro = [], proxMarca = 0;
+
+// ---------- dinâmica instantânea ----------
+// fx: componente da força de atrito ao longo do plano (positiva para cima)
+function dinamica(T, vv){
+  const F0 = T - WX;                       // resultante ao longo do plano, sem contar o atrito
+  if(Math.abs(vv) > VLIM){
+    const s = Math.sign(vv), fx = 0 - s*FC;
+    return {fx, a: (F0 + fx)/M, desliza: true, sentido: s};
+  }
+  if(Math.abs(F0) <= FEMAX + 1e-12) return {fx: 0 - F0, a: 0, desliza: false, sentido: 0};
+  const s = Math.sign(F0), fx = 0 - s*FC;
+  return {fx, a: (F0 + fx)/M, desliza: true, sentido: s};
+}
+
+function recompute(){
+  cenario = +document.querySelector('input[name=cen]:checked').value;
+  M   = +$('m').value;
+  UE  = +$('ue').value;
+  // o modelo pressupõe μ_c ≤ μ_e; o controle do cinético acompanha o teto do estático
+  $('uc').max = $('ue').value;
+  if(+$('uc').value > UE) $('uc').value = UE;
+  UC  = +$('uc').value;
+  THD = +$('th').value; TH = THD*DEG;
+  TAP = cenario === 2 ? +$('T').value : 0;
+  comAtrito = $('atrito').checked;
+  PW = M*G; N = PW*Math.cos(TH); WX = PW*Math.sin(TH);
+  FEMAX = comAtrito ? UE*N : 0;
+  FC    = comAtrito ? UC*N : 0;
+  updatePanels();
+  drawAll();
+}
+
+function reiniciar(){
+  x = 0; v = 0; tSim = 0; playing = false; lastFrame = null;
+  rastro = []; proxMarca = 0;
+  $('btnPlay').textContent = '▶ Iniciar';
+  recompute();
+}
+
+// ---------- integração ----------
+function passo(dt){
+  const h = 0.0005;
+  let restante = dt;
+  while(restante > 1e-12){
+    const dtp = Math.min(h, restante);
+    restante -= dtp;
+    const d = dinamica(TAP, v);
+    if(!d.desliza && Math.abs(v) <= VLIM){ tSim += dtp; continue; }
+    let vn = v + d.a*dtp;
+    if(Math.abs(v) > VLIM && v*vn <= 0) vn = 0;   // parou: no passo seguinte decide-se se fica ou se inverte
+    v = vn;
+    x += v*dtp;
+    tSim += dtp;
+  }
+  while(tSim >= proxMarca - 1e-12){
+    rastro.push(x); proxMarca += DTS;
+    if(rastro.length > 600) rastro.shift();
+  }
+}
+
+// ---------- texto com subíndice no canvas ----------
+function textoRico(ctx, partes, pxx, pyy, alin, fonte, fonteSub){
+  let larg = 0;
+  partes.forEach(p => { ctx.font = p.sub ? fonteSub : fonte; larg += ctx.measureText(p.t).width; });
+  let cx = alin === 'right' ? pxx - larg : (alin === 'center' ? pxx - larg/2 : pxx);
+  const anterior = ctx.textAlign;
+  ctx.textAlign = 'left';
+  partes.forEach(p => {
+    ctx.font = p.sub ? fonteSub : fonte;
+    ctx.fillText(p.t, cx, p.sub ? pyy + 3 : pyy);
+    cx += ctx.measureText(p.t).width;
+  });
+  ctx.textAlign = anterior;
+}
+
+// ---------- cena ----------
+function drawAnim(){
+  const W = cvA.width, H = cvA.height;
+  ctxA.clearRect(0,0,W,H);
+  const ox = W/2, oy = 300, LBL = 104, ALT = 74;
+  const cs = Math.cos(TH), sn = Math.sin(TH);
+  const xCam = x > XH ? x - XH : (x < -XH ? x + XH : 0);   // origem do mundo visível, em metros
+  const lx = xm => (xm - xCam)*PPM;                          // coordenada local (px) ao longo do plano
+  // ponto da tela para as coordenadas locais (a ao longo do plano, b para baixo, perpendicular)
+  const S = (a,b) => ({x: ox + a*cs + b*sn, y: oy - a*sn + b*cs});
+
+  // superfície: linha reta e lisa
+  const R = 1000/PPM;                                        // alcance desenhado para cada lado, em m
+
+  ctxA.save();
+  ctxA.translate(ox, oy); ctxA.rotate(-TH);
+
+  ctxA.strokeStyle = '#46545f'; ctxA.lineWidth = 2.8; ctxA.lineCap = 'butt';
+  ctxA.beginPath(); ctxA.moveTo(lx(xCam - R), 0); ctxA.lineTo(lx(xCam + R), 0); ctxA.stroke();
+
+  // rastro estroboscópico — marcas em intervalos de tempo iguais, fixas no plano
+  if(rastro.length > 1){
+    ctxA.fillStyle = 'rgba(214,72,0,0.78)';
+    rastro.forEach(xr => {
+      const rx = lx(xr);
+      if(Math.abs(rx) > 1000) return;
+      ctxA.beginPath(); ctxA.arc(rx, -ALT - 13, 3.4, 0, 2*Math.PI); ctxA.fill();
+    });
+  }
+
+  // bloco
+  const bx = lx(x);
+  ctxA.fillStyle = '#fbe0d0'; ctxA.strokeStyle = '#c24300'; ctxA.lineWidth = 3.5;
+  ctxA.beginPath();
+  if(ctxA.roundRect) ctxA.roundRect(bx - LBL/2, -ALT, LBL, ALT, 5);
+  else ctxA.rect(bx - LBL/2, -ALT, LBL, ALT);
+  ctxA.fill(); ctxA.stroke();
+  ctxA.restore();
+
+  // ângulo de inclinação — na extremidade esquerda do plano, abaixo dele: vértice sobre o plano,
+  // referência horizontal tracejada para a direita e arco entre ela e o plano.
+  // O vértice fica fixo na tela, no trecho do plano atrás do bloco, e abaixo da ponta das setas do DCL.
+  {
+    const av = Math.min(248/Math.max(sn, 1e-6), 380/Math.max(cs, 1e-6));   // distância (para baixo do plano) até o vértice
+    const V = S(-av, 0);
+    ctxA.save();
+    ctxA.setLineDash([5,4]); ctxA.strokeStyle = '#5c6b7a'; ctxA.lineWidth = 1.6;
+    ctxA.beginPath(); ctxA.moveTo(V.x, V.y); ctxA.lineTo(V.x + 54, V.y); ctxA.stroke();
+    ctxA.setLineDash([]);
+    if(TH > 0.005){
+      ctxA.strokeStyle = '#1e2a36'; ctxA.lineWidth = 2;
+      ctxA.beginPath(); ctxA.arc(V.x, V.y, 36, -TH, 0, false); ctxA.stroke();
+    }
+    ctxA.fillStyle = '#1e2a36'; ctxA.font = '600 16px "Segoe UI", Arial'; ctxA.textAlign = 'left';
+    ctxA.fillText('θ = ' + fmt(THD,1) + '°', V.x + 8, V.y + (TH > 0.005 ? 22 : 26));
+    ctxA.restore();
+  }
+
+  // sistema de coordenadas — duas setas perpendiculares, sem escala, acima do bloco;
+  // aparece junto com o DCL. x ao longo do plano (para cima) e y perpendicular a ele.
+  if($('showForces').checked){
+    const Cb = S(bx, -ALT/2);
+    const gx = Cb.x, gy = Math.max(Cb.y - 175, 70);          // acima das setas do DCL, sem sair da cena
+    const Lg = 46;
+    const eixo = (ux, uy, nome) => {
+      const tx = gx + ux*Lg, ty = gy + uy*Lg, ang = Math.atan2(uy, ux), sz = 9;
+      ctxA.strokeStyle = '#1e2a36'; ctxA.fillStyle = '#1e2a36'; ctxA.lineWidth = 2.4;
+      ctxA.beginPath(); ctxA.moveTo(gx, gy); ctxA.lineTo(tx - 0.6*sz*Math.cos(ang), ty - 0.6*sz*Math.sin(ang)); ctxA.stroke();
+      ctxA.beginPath(); ctxA.moveTo(tx, ty);
+      ctxA.lineTo(tx - sz*Math.cos(ang-0.42), ty - sz*Math.sin(ang-0.42));
+      ctxA.lineTo(tx - sz*Math.cos(ang+0.42), ty - sz*Math.sin(ang+0.42));
+      ctxA.closePath(); ctxA.fill();
+      ctxA.font = 'italic 600 17px "Cambria Math", Georgia, serif'; ctxA.textAlign = 'center';
+      ctxA.fillText(nome, tx + ux*13, ty + uy*13 + 5);
+    };
+    eixo(cs, -sn, 'x');
+    eixo(-sn, -cs, 'y');
+    ctxA.beginPath(); ctxA.arc(gx, gy, 3, 0, 2*Math.PI); ctxA.fillStyle = '#1e2a36'; ctxA.fill();
+  }
+
+  // DCL — todas as forças aplicadas no centro do bloco
+  const d = dinamica(TAP, v);
+  if($('showForces').checked){
+    const fx = comAtrito ? d.fx : 0;
+    const C  = S(bx, -ALT/2);
+    const uS = {x: cs,  y: -sn};       // ao longo do plano, para cima
+    const uN = {x: -sn, y: -cs};       // perpendicular ao plano, para fora
+    const neg = u => ({x: -u.x, y: -u.y});
+    const LMAX = 125, FREF = Math.max(PW, TAP, 1e-6);
+    const FT = '600 12.5px "Segoe UI", Arial', FS = '600 9.5px "Segoe UI", Arial';
+
+    // distância do centro do bloco até a sua borda, na direção u
+    const saida = u => Math.min(
+      (LBL/2)/Math.max(Math.abs(u.x*uS.x + u.y*uS.y), 1e-6),
+      (ALT/2)/Math.max(Math.abs(u.x*uN.x + u.y*uN.y), 1e-6));
+    // comprimento comprimido (∝ √F), como na simulação de Leis de Newton, e nunca menor
+    // que o necessário para a ponta sair do bloco: forças pequenas continuam visíveis
+    const comp = (F, u) => Math.max(LMAX*Math.sqrt(Math.min(F, FREF)/FREF), saida(u) + 18);
+
+    const seta = (o, dx, dy, cor, larg, tracej) => {
+      const L = Math.hypot(dx, dy);
+      if(L < 4) return null;
+      const ang = Math.atan2(dy, dx), sz = 10;
+      ctxA.strokeStyle = cor; ctxA.fillStyle = cor; ctxA.lineWidth = larg;
+      if(tracej) ctxA.setLineDash([6,4]);
+      ctxA.beginPath(); ctxA.moveTo(o.x, o.y);
+      ctxA.lineTo(o.x+dx - (tracej?0:sz*0.6)*Math.cos(ang), o.y+dy - (tracej?0:sz*0.6)*Math.sin(ang)); ctxA.stroke();
+      ctxA.setLineDash([]);
+      ctxA.beginPath();
+      ctxA.moveTo(o.x+dx, o.y+dy);
+      ctxA.lineTo(o.x+dx - sz*Math.cos(ang-0.42), o.y+dy - sz*Math.sin(ang-0.42));
+      ctxA.lineTo(o.x+dx - sz*Math.cos(ang+0.42), o.y+dy - sz*Math.sin(ang+0.42));
+      ctxA.closePath(); ctxA.fill();
+      return {x: o.x+dx, y: o.y+dy, ux: dx/L, uy: dy/L};
+    };
+    const rotulo = (tip, partes, cor, dn, lateral) => {
+      if(!tip) return;
+      let px = tip.x + tip.ux*10, py = tip.y + tip.uy*10, al = 'center';
+      if(tip.ux > 0.35) al = 'left'; else if(tip.ux < -0.35) al = 'right';
+      py += Math.abs(tip.uy) > 0.35 ? (tip.uy > 0 ? 13 : -4) : 4;
+      if(lateral){ py = tip.y + 16; if(lateral === 'd'){ px = tip.x + 9; al = 'left'; } else { px = tip.x - 9; al = 'right'; } }
+      if(dn){ px += uN.x*dn; py += uN.y*dn; }
+      ctxA.fillStyle = cor;
+      textoRico(ctxA, partes, px, py, al, FT, FS);
+    };
+
+    const specs = [];
+    if(TAP > 0.005)
+      specs.push({u: uS, F: TAP, cor:'#2e7d32', partes:[{t:'T = ' + fmt(TAP,1) + ' N'}], dn: 14});
+    if(comAtrito && Math.abs(fx) > 0.005)
+      specs.push({u: fx > 0 ? uS : neg(uS), F: Math.abs(fx), cor:'#6a1b9a', dn: -22,
+                  partes:[{t:'f'}, {t: d.desliza ? 'c' : 'e', sub:true}, {t:' = ' + fmt(Math.abs(fx),1) + ' N'}]});
+    specs.push({u: uN, F: N, cor:'#1565c0', partes:[{t:'N = ' + fmt(N,1) + ' N'}], dn: 0});
+    specs.push({u: {x:0, y:1}, F: PW, cor:'#6d4c41', partes:[{t:'P = ' + fmt(PW,1) + ' N'}], lateral: TH > 40*DEG ? 'd' : 'e'});
+    if($('showComp').checked){
+      if(WX > 0.005){                              // com θ = 0 as componentes são triviais: P_y = P
+        specs.push({u: neg(uS), F: WX, cor:'#8d6e63', tr: true, dn: 30,
+                    partes:[{t:'P'}, {t:'x', sub:true}, {t:' = ' + fmt(WX,1) + ' N'}], corRot:'#6d4c41'});
+        specs.push({u: neg(uN), F: N, cor:'#8d6e63', tr: true, dn: 0, lateral: 'd',
+                    partes:[{t:'P'}, {t:'y', sub:true}, {t:' = ' + fmt(N,1) + ' N'}], corRot:'#6d4c41'});
+      }
+    }
+    specs.forEach(sp => { sp.L = comp(sp.F, sp.u); sp.larg = 3.4; });
+    // setas colineares e no mesmo sentido (por exemplo, T e f para cima) partem do mesmo ponto:
+    // a mais longa fica mais grossa e por baixo, e a mais curta é desenhada por cima
+    specs.forEach(sp => {
+      if(sp.tr) return;
+      const outros = specs.filter(o => o !== sp && !o.tr && (o.u.x*sp.u.x + o.u.y*sp.u.y) > 0.999);
+      if(outros.length) sp.larg = outros.every(o => sp.L > o.L + 0.5) ? 5.2 : 2.6;
+    });
+    specs.slice().sort((a, b) => b.L - a.L).forEach(sp => {
+      const tip = seta(C, sp.u.x*sp.L, sp.u.y*sp.L, sp.cor, sp.tr ? 2.4 : sp.larg, sp.tr);
+      rotulo(tip, sp.partes, sp.corRot || sp.cor, sp.dn || 0, sp.lateral);
+    });
+
+    ctxA.beginPath(); ctxA.arc(C.x, C.y, 4, 0, 2*Math.PI);
+    ctxA.fillStyle = '#bf360c'; ctxA.fill();
+  }
+
+  const aMostra = (d.desliza || Math.abs(v) > 1e-4) ? d.a : 0;
+  $('tClock').innerHTML = 'v = <b>' + fmtS(v,2) + ' m/s</b> \u00A0·\u00A0 a = <b>' + fmtS(aMostra,2) + ' m/s²</b>';
+}
+
+// ---------- gráfico de atrito ----------
+function passoBom(r, n){
+  const b = r/n, p = Math.pow(10, Math.floor(Math.log10(b))), f = b/p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10)*p;
+}
+function marcasEixo(a, b, n){
+  const s = passoBom(b - a, n), out = [];
+  for(let t = Math.ceil(a/s - 1e-9)*s; t <= b + 1e-9; t += s) out.push(Math.round(t/s)*s);
+  return {s, t: out, dec: s >= 1 ? 0 : (s >= 0.1 ? 1 : 2)};
+}
+
+function drawGrafico(){
+  if(!comAtrito) return;
+  const W = cvF.width, H = cvF.height;
+  const L = 74, Rm = 24, T = 30, B = 48;
+  const pw = W-L-Rm, ph = H-T-B;
+  ctxF.clearRect(0,0,W,H);
+
+  const esc1 = cenario === 1;
+  const xmax = esc1 ? 60 : TMAX;
+  const f0 = Math.max(UE*PW, 1)*1.28;            // escala fixa em θ: o limite máximo ocorre em θ = 0
+  const ymin = esc1 ? 0 : -f0, ymax = f0;
+  const X = t => L + (t/xmax)*pw;
+  const Y = vv => T + ph*(ymax - vv)/(ymax - ymin);
+  const FT = '700 12.5px "Segoe UI", Arial', FS = '700 9.5px "Segoe UI", Arial';
+
+  ctxF.fillStyle = '#ffffff'; ctxF.fillRect(L, T, pw, ph);
+
+  const tx = marcasEixo(0, xmax, 6), ty = marcasEixo(ymin, ymax, 5);
+
+  // grade interna, discreta
+  ctxF.strokeStyle = '#cfd8e0'; ctxF.lineWidth = 1.2;
+  ty.t.forEach(vv => { ctxF.beginPath(); ctxF.moveTo(L, Y(vv)); ctxF.lineTo(W-Rm, Y(vv)); ctxF.stroke(); });
+  tx.t.forEach(vv => { ctxF.beginPath(); ctxF.moveTo(X(vv), T); ctxF.lineTo(X(vv), T+ph); ctxF.stroke(); });
+
+  // eixos: traço forte, com marcas externas e números
+  ctxF.strokeStyle = '#1e2a36'; ctxF.fillStyle = '#1e2a36'; ctxF.lineWidth = 3;
+  ctxF.beginPath();
+  ctxF.moveTo(L, T);  ctxF.lineTo(L, T+ph);  ctxF.lineTo(W-Rm, T+ph);
+  ctxF.stroke();
+  if(!esc1){                                     // f = 0 como referência
+    ctxF.lineWidth = 2; ctxF.strokeStyle = '#46545f';
+    ctxF.beginPath(); ctxF.moveTo(L, Y(0)); ctxF.lineTo(W-Rm, Y(0)); ctxF.stroke();
+  }
+  ctxF.strokeStyle = '#1e2a36'; ctxF.lineWidth = 2; ctxF.font = '600 13.5px "Segoe UI", Arial';
+  ty.t.forEach(vv => {
+    const yy = Y(vv);
+    ctxF.beginPath(); ctxF.moveTo(L-7, yy); ctxF.lineTo(L, yy); ctxF.stroke();
+    ctxF.textAlign = 'right'; ctxF.fillText(fmtS(vv, ty.dec), L-12, yy+5);
+  });
+  tx.t.forEach(vv => {
+    const xx = X(vv);
+    ctxF.beginPath(); ctxF.moveTo(xx, T+ph); ctxF.lineTo(xx, T+ph+7); ctxF.stroke();
+    ctxF.textAlign = 'center'; ctxF.fillText(fmtS(vv,0), xx, T+ph+25);
+  });
+
+  // identificação dos eixos
+  ctxF.font = '700 16px "Segoe UI", Arial'; ctxF.textAlign = 'left';
+  if(esc1) ctxF.fillText('Força de atrito, f (N)', L - 6, 20);
+  else textoRico(ctxF, [{t:'Componente da força de atrito, f'},{t:'x',sub:true},{t:' (N)'}], L - 6, 20, 'left',
+                 '700 16px "Segoe UI", Arial', '700 12px "Segoe UI", Arial');
+  ctxF.textAlign = 'center';
+  ctxF.fillText(esc1 ? 'Inclinação do plano, θ (°)' : 'Força de tração, T (N)', L+pw/2, H-9);
+
+  ctxF.save();
+  ctxF.beginPath(); ctxF.rect(L,T,pw,ph); ctxF.clip();
+
+  const curva = (fn, a, b, cor, larg, tr) => {
+    if(b <= a) return;
+    ctxF.strokeStyle = cor; ctxF.lineWidth = larg; ctxF.lineCap = 'round';
+    ctxF.setLineDash(tr || []);
+    ctxF.beginPath();
+    const n = 120;
+    for(let i = 0; i <= n; i++){
+      const t = a + (b-a)*i/n;
+      if(i === 0) ctxF.moveTo(X(t), Y(fn(t))); else ctxF.lineTo(X(t), Y(fn(t)));
+    }
+    ctxF.stroke(); ctxF.setLineDash([]);
+  };
+  const ponto = (t, f, cheio) => {
+    ctxF.fillStyle = cheio ? '#4a0d75' : '#ffffff'; ctxF.strokeStyle = '#4a0d75'; ctxF.lineWidth = 3;
+    ctxF.beginPath(); ctxF.arc(X(t), Y(f), 5.5, 0, 2*Math.PI); ctxF.fill(); if(!cheio) ctxF.stroke();
+  };
+  const d = dinamica(TAP, v);
+  const movendo = Math.abs(v) > 1e-4;
+
+  if(esc1){
+    const thc = Math.atan(UE)/DEG;               // ângulo crítico, em graus
+    const lim = a => UE*PW*Math.cos(a*DEG), cin = a => UC*PW*Math.cos(a*DEG), est = a => PW*Math.sin(a*DEG);
+    curva(lim, 0, 60, '#8a6100', 2, [7,5]);
+    if(movendo && thc > 0.3) curva(cin, 0, thc, '#8e44c4', 3, [8,5]);
+    curva(est, 0, Math.min(thc, 60), '#4a0d75', 4);
+    curva(cin, thc, 60, '#4a0d75', 4);
+    if(thc > 0.3){ ponto(thc, est(thc), true); ponto(thc, cin(thc), false); }
+
+    ctxF.setLineDash([4,4]); ctxF.strokeStyle = '#8a97a4'; ctxF.lineWidth = 1.6;
+    ctxF.beginPath(); ctxF.moveTo(X(THD), T); ctxF.lineTo(X(THD), T+ph); ctxF.stroke();
+    ctxF.setLineDash([]);
+    const fa = Math.abs(d.fx);
+    ctxF.fillStyle = '#e65100'; ctxF.strokeStyle = '#ffffff'; ctxF.lineWidth = 3;
+    ctxF.beginPath(); ctxF.arc(X(THD), Y(fa), 8.5, 0, 2*Math.PI); ctxF.fill(); ctxF.stroke();
+    ctxF.strokeStyle = '#bf360c'; ctxF.lineWidth = 1.5;
+    ctxF.beginPath(); ctxF.arc(X(THD), Y(fa), 10, 0, 2*Math.PI); ctxF.stroke();
+    ctxF.restore();
+    ctxF.lineCap = 'butt';
+
+    ctxF.textAlign = 'center';
+    ctxF.fillStyle = '#8a6100';
+    textoRico(ctxF, [{t:'μ'},{t:'e',sub:true},{t:'·N = μ'},{t:'e',sub:true},{t:'·m·g·cos θ'}],
+              X(0) + 10, Y(lim(0)) - 10, 'left', FT, FS);
+    if(thc > 9){
+      ctxF.fillStyle = '#6d4c00'; ctxF.font = '700 13px "Segoe UI", Arial';
+      textoRico(ctxF, [{t:'repouso:  f = m·g·sen θ'}], X(thc/2) + 14, Y(est(thc/2)) + 26, 'left', FT, FS);
+    }
+    if(thc < 50){
+      ctxF.fillStyle = '#4a0d75';
+      const mid = (thc + 60)/2;
+      textoRico(ctxF, [{t:'deslizando:  f = μ'},{t:'c',sub:true},{t:'·m·g·cos θ'}],
+                X(mid), Y(cin(mid)) + 30, 'center', '700 13px "Segoe UI", Arial', '700 10px "Segoe UI", Arial');
+    }
+    return;
+  }
+
+  // cenário 2: bloco puxado — componente do atrito ao longo do plano × T
+  const Tsub = WX + FEMAX, Tdesc = WX - FEMAX;
+  const linhaH = (val, cor, tr, a, b) => {
+    ctxF.setLineDash(tr || []); ctxF.strokeStyle = cor; ctxF.lineWidth = tr ? 2 : 4;
+    ctxF.beginPath(); ctxF.moveTo(X(a), Y(val)); ctxF.lineTo(X(b), Y(val)); ctxF.stroke();
+    ctxF.setLineDash([]);
+  };
+  linhaH( FEMAX, '#8a6100', [7,5], 0, TMAX);
+  linhaH(-FEMAX, '#8a6100', [7,5], 0, TMAX);
+
+  if(movendo && v > 0) linhaH(-FC, '#8e44c4', [8,5], 0, Math.min(Tsub, TMAX));
+  if(movendo && v < 0) linhaH( FC, '#8e44c4', [8,5], Math.max(Tdesc, 0), TMAX);
+
+  const a0 = Math.max(0, Tdesc), a1 = Math.min(TMAX, Tsub);
+  ctxF.strokeStyle = '#4a0d75'; ctxF.lineWidth = 4; ctxF.lineCap = 'round';
+  if(a1 > a0){                                  // repouso: fx = Px − T
+    ctxF.beginPath(); ctxF.moveTo(X(a0), Y(WX - a0)); ctxF.lineTo(X(a1), Y(WX - a1)); ctxF.stroke();
+  }
+  if(Tdesc > 0){                                // descendo: fx = +μc·N
+    linhaH(FC, '#4a0d75', null, 0, Math.min(Tdesc, TMAX));
+    ponto(Tdesc, FEMAX, true); ponto(Tdesc, FC, false);
+  }
+  if(Tsub < TMAX){                              // subindo: fx = −μc·N
+    linhaH(-FC, '#4a0d75', null, Tsub, TMAX);
+    ponto(Tsub, -FEMAX, true); ponto(Tsub, -FC, false);
+  }
+
+  ctxF.setLineDash([4,4]); ctxF.strokeStyle = '#8a97a4'; ctxF.lineWidth = 1.6;
+  ctxF.beginPath(); ctxF.moveTo(X(TAP), T); ctxF.lineTo(X(TAP), T+ph); ctxF.stroke();
+  ctxF.setLineDash([]);
+  ctxF.fillStyle = '#e65100'; ctxF.strokeStyle = '#ffffff'; ctxF.lineWidth = 3;
+  ctxF.beginPath(); ctxF.arc(X(TAP), Y(d.fx), 8.5, 0, 2*Math.PI); ctxF.fill(); ctxF.stroke();
+  ctxF.strokeStyle = '#bf360c'; ctxF.lineWidth = 1.5;
+  ctxF.beginPath(); ctxF.arc(X(TAP), Y(d.fx), 10, 0, 2*Math.PI); ctxF.stroke();
+  ctxF.restore();
+  ctxF.lineCap = 'butt';
+
+  ctxF.textAlign = 'center';
+  ctxF.fillStyle = '#8a6100';
+  textoRico(ctxF, [{t:'μ'},{t:'e',sub:true},{t:'·N = ' + fmt(FEMAX,1) + ' N'}], W-Rm-8, Y(FEMAX) - 8, 'right', FT, FS);
+  textoRico(ctxF, [{t:'\u2212μ'},{t:'e',sub:true},{t:'·N = \u2212' + fmt(FEMAX,1) + ' N'}], W-Rm-8, Y(-FEMAX) + 20, 'right', FT, FS);
+  if(a1 - a0 > 9){
+    ctxF.fillStyle = '#6d4c00';
+    const mid = (a0 + a1)/2;
+    textoRico(ctxF, [{t:'repouso:  f'},{t:'x',sub:true},{t:' = P'},{t:'x',sub:true},{t:' \u2212 T'}],
+              X(mid) + 96, Y(WX - mid) - 14, 'center', '700 13px "Segoe UI", Arial', '700 10px "Segoe UI", Arial');
+  }
+  ctxF.fillStyle = '#4a0d75';
+  if(Tdesc > 9){
+    textoRico(ctxF, [{t:'descendo:  f'},{t:'x',sub:true},{t:' = +μ'},{t:'c',sub:true},{t:'·N'}],
+              X(Tdesc/2), Y(FC) + 24, 'center', '700 13px "Segoe UI", Arial', '700 10px "Segoe UI", Arial');
+  }
+  if(TMAX - Tsub > 9){
+    textoRico(ctxF, [{t:'subindo:  f'},{t:'x',sub:true},{t:' = \u2212μ'},{t:'c',sub:true},{t:'·N'}],
+              X((Tsub + TMAX)/2), Y(-FC) - 12, 'center', '700 13px "Segoe UI", Arial', '700 10px "Segoe UI", Arial');
+  }
+}
+
+// ---------- painéis ----------
+function updatePanels(){
+  $('vm').textContent  = fmt(M,1) + ' kg';
+  $('vth').textContent = fmt(THD,1) + '°';
+  $('vT').textContent  = fmt(+$('T').value,2) + ' N';
+  $('vue').textContent = fmt(UE,2);
+  $('vuc').textContent = fmt(UC,2);
+
+  $('ctrlT').hidden  = cenario !== 2;
+  $('ctrlUe').hidden = !comAtrito;
+  $('ctrlUc').hidden = !comAtrito;
+  $('painelCadeia').hidden = !comAtrito;
+  $('painelGraf').hidden   = !comAtrito;
+  $('etDesc').hidden = !(comAtrito && cenario === 2);
+  $('tituloGraf').textContent = cenario === 1
+    ? 'Força de atrito em função da inclinação do plano'
+    : 'Componente da força de atrito em função da força de tração';
+  const podeComp = $('showForces').checked;
+  $('showComp').disabled = !podeComp;
+  $('lblComp').className = podeComp ? '' : 'off';
+
+  const d = dinamica(TAP, v);
+  const fx = comAtrito ? d.fx : 0, fAbs = Math.abs(fx);
+  const emMov = Math.abs(v) > 1e-4;
+  const Tsub = WX + FEMAX, Tdesc = WX - FEMAX;
+  const thc = Math.atan(UE)/DEG, tg = Math.tan(TH);
+  const sentidoTxt = fx > 0.005 ? ', plano acima' : (fx < -0.005 ? ', plano abaixo' : ', nula');
+
+  // caixas de resultado
+  if(cenario === 1){
+    $('lblLim').innerHTML = 'Ângulo crítico<br><i>θ<sub>c</sub> = arctg μ<sub>e</sub></i>';
+    $('rLim').textContent = fmt(thc,1) + '°';
+    $('lblF').innerHTML = d.desliza
+      ? 'Força de atrito <i>cinética</i><br><i>f<sub>c</sub> = μ<sub>c</sub>·m·g·cos θ</i>'
+      : 'Força de atrito <i>estática</i><br><i>f<sub>e</sub> = m·g·sen θ</i>';
+  } else {
+    $('lblLim').innerHTML = 'Limiar para o bloco subir<br><i>T &gt; m·g(sen θ + μ<sub>e</sub> cos θ)</i>';
+    $('rLim').textContent = fmt(Tsub,1) + ' N';
+    if(Tdesc > 0){
+      $('lblDesc').innerHTML = 'Limiar para o bloco descer<br><i>T &lt; m·g(sen θ − μ<sub>e</sub> cos θ)</i>';
+      $('rDesc').textContent = fmt(Tdesc,1) + ' N';
+    } else {
+      $('lblDesc').innerHTML = 'Limiar para o bloco descer<br><i>tg θ ≤ μ<sub>e</sub>: não desce, mesmo com T = 0</i>';
+      $('rDesc').textContent = '—';
+    }
+    $('lblF').innerHTML = d.desliza
+      ? 'Força de atrito <i>cinética</i>' + sentidoTxt + '<br><i>f<sub>c</sub> = μ<sub>c</sub>·m·g·cos θ</i>'
+      : 'Força de atrito <i>estática</i>' + sentidoTxt + '<br><i>f<sub>e</sub> = |m·g·sen θ − T|</i>';
+  }
+  $('rF').textContent = fmt(fAbs,1) + ' N';
+
+  // mensagem de estado
+  const st = $('status');
+  const equilibrio = emMov && Math.abs(d.a) < AEQ;
+  const freando = emMov && d.a*v < 0;
+  const aAbs = fmt(Math.abs(d.a),2);
+
+  if(equilibrio){
+    st.className = 'status inercia';
+    let causa;
+    if(cenario === 1)
+      causa = comAtrito
+        ? 'o atrito cinético (f<sub>c</sub> = ' + fmt(fAbs,1) + ' N) equilibra exatamente P<sub>x</sub> = ' + fmt(WX,1) + ' N, o que ocorre quando tg θ = μ<sub>c</sub>'
+        : 'não há componente do peso (θ = 0) nem atrito';
+    else if(!comAtrito) causa = 'T equilibra exatamente P<sub>x</sub> = ' + fmt(WX,1) + ' N';
+    else causa = v > 0
+      ? 'T = P<sub>x</sub> + f<sub>c</sub>: a tração equilibra a componente do peso mais o atrito cinético'
+      : 'T + f<sub>c</sub> = P<sub>x</sub>: a tração e o atrito cinético equilibram a componente do peso';
+    st.innerHTML = '→ <b>Força resultante nula, e o bloco continua em movimento.</b> Ao longo do plano, ' + causa + '. ' +
+      'A velocidade permanece constante — nem cresce, nem diminui. É a primeira lei de Newton: repouso e movimento ' +
+      'retilíneo uniforme são o mesmo estado, e nenhum dos dois precisa de causa. As marcas do rastro, registradas em ' +
+      'intervalos de tempo iguais, passaram a sair igualmente espaçadas.';
+  } else if(freando){
+    st.className = 'status rep';
+    const F0 = TAP - WX;
+    let quem, depois;
+    if(v > 0) quem = 'O bloco sobe, mas a resultante aponta plano abaixo: P<sub>x</sub>' + (comAtrito ? ' + f<sub>c</sub> = ' + fmt(WX+FC,1) : ' = ' + fmt(WX,1)) + ' N supera T = ' + fmt(TAP,1) + ' N.';
+    else if(cenario === 2) quem = 'O bloco desce, mas a resultante aponta plano acima: T' + (comAtrito ? ' + f<sub>c</sub> = ' + fmt(TAP+FC,1) : ' = ' + fmt(TAP,1)) + ' N supera P<sub>x</sub> = ' + fmt(WX,1) + ' N.';
+    else quem = 'O bloco desce, mas o atrito cinético (' + fmt(fAbs,1) + ' N) supera P<sub>x</sub> (' + fmt(WX,1) + ' N).';
+    if(!comAtrito) depois = 'Ele vai parar por um instante e voltar no sentido oposto.';
+    else if(Math.abs(F0) <= FEMAX) depois = 'Uma vez parado, permanece em repouso: o atrito estático consegue equilibrar o que resta.';
+    else depois = 'Uma vez parado, volta a se mover ' + (F0 > 0 ? 'plano acima' : 'plano abaixo') + ', pois T e P<sub>x</sub> diferem mais que o limiar μ<sub>e</sub>·N = ' + fmt(FEMAX,1) + ' N.';
+    st.innerHTML = quem + ' O bloco desacelera. ' + depois;
+  } else if(!comAtrito){
+    const a = (TAP - WX)/M;
+    if(!emMov && Math.abs(a) < AEQ){
+      st.className = 'status rep';
+      st.innerHTML = cenario === 1
+        ? '○ Plano horizontal e sem atrito: não há componente do peso ao longo do plano, e o bloco permanece em repouso.'
+        : '○ T = ' + fmt(TAP,2) + ' N equilibra P<sub>x</sub> = ' + fmt(WX,2) + ' N: a resultante é (quase) nula e o bloco permanece em repouso. Sem atrito, esse equilíbrio só existe para T = m·g·sen θ.';
+    } else {
+      st.className = 'status ok';
+      st.innerHTML = cenario === 1
+        ? '✓ Sem atrito, a única força ao longo do plano é a componente do peso, P<sub>x</sub> = m·g·sen θ = ' + fmt(WX,1) + ' N: o bloco desce com a = g·sen θ = ' + fmt(G*Math.sin(TH),2) + ' m/s², e a massa não interfere na aceleração.'
+        : '✓ Sem atrito, as forças ao longo do plano são T e P<sub>x</sub>: a = (T − m·g·sen θ)/m = ' + fmt(Math.abs(a),2) + ' m/s² ' + (a > 0 ? 'plano acima' : 'plano abaixo') + '. Para o equilíbrio, T teria de valer exatamente P<sub>x</sub> = ' + fmt(WX,1) + ' N.';
+    }
+  } else if(!d.desliza){
+    st.className = 'status rep';
+    if(cenario === 1){
+      st.innerHTML = '○ Em repouso: tg θ = ' + fmt(tg,2) + ' não supera μ<sub>e</sub> = ' + fmt(UE,2) + ' (ângulo crítico θ<sub>c</sub> = arctg μ<sub>e</sub> = ' + fmt(thc,1) + '°). ' +
+        'O atrito estático não tem valor próprio: ajusta-se para equilibrar P<sub>x</sub>, e por isso vale exatamente m·g·sen θ = ' + fmt(WX,1) + ' N. ' +
+        'Aumente θ e observe o ponto subir pela curva de repouso.';
+    } else {
+      let sent;
+      if(fx > 0.005) sent = 'aponta plano acima e vale P<sub>x</sub> − T = ' + fmt(fAbs,1) + ' N';
+      else if(fx < -0.005) sent = 'aponta plano abaixo e vale T − P<sub>x</sub> = ' + fmt(fAbs,1) + ' N';
+      else sent = 'é nulo: T equilibra sozinha P<sub>x</sub>';
+      const cauda = Tdesc > 0
+        ? ' Abaixo de ' + fmt(Tdesc,1) + ' N o bloco desce; acima de ' + fmt(Tsub,1) + ' N ele sobe.'
+        : ' O bloco não desce, mesmo com T = 0 (tg θ ≤ μ<sub>e</sub>); acima de ' + fmt(Tsub,1) + ' N ele sobe.';
+      st.innerHTML = '○ Em repouso: T = ' + fmt(TAP,2) + ' N está na faixa em que o bloco não se move. O atrito estático ajusta-se ao necessário: ' + sent + '.' + cauda;
+    }
+  } else {
+    st.className = 'status ok';
+    if(cenario === 1){
+      st.innerHTML = '✓ Deslizando plano abaixo: o atrito é cinético e vale μ<sub>c</sub>·N = μ<sub>c</sub>·m·g·cos θ = ' + fmt(FC,1) + ' N, e a aceleração é a = g(sen θ − μ<sub>c</sub> cos θ) = ' + aAbs + ' m/s² (plano abaixo). Ela não depende da massa.';
+    } else if(d.sentido > 0){
+      st.innerHTML = '✓ Subindo: o atrito cinético aponta plano abaixo e vale μ<sub>c</sub>·N = ' + fmt(FC,1) + ' N, e a = [T − m·g(sen θ + μ<sub>c</sub> cos θ)]/m = ' + aAbs + ' m/s² (plano acima).';
+    } else {
+      st.innerHTML = '✓ Descendo: T não basta para segurar o bloco. O atrito cinético aponta plano acima e vale ' + fmt(FC,1) + ' N, e a = [T − m·g(sen θ − μ<sub>c</sub> cos θ)]/m = ' + aAbs + ' m/s² (plano abaixo).';
+    }
+  }
+}
+
+function drawAll(){
+  drawAnim();
+  drawGrafico();
+}
+
+// ---------- animação ----------
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame === null) lastFrame = ts;
+  const dtReal = Math.min((ts - lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  passo(dtReal * (+$('speed').value));
+  updatePanels();
+  drawAll();
+  if(playing) requestAnimationFrame(frame);
+}
+
+$('btnPlay').addEventListener('click', ()=>{
+  if(playing){
+    playing = false; $('btnPlay').textContent = '▶ Continuar';
+  } else {
+    playing = true; lastFrame = null;
+    $('btnPlay').textContent = '⏸ Pausar';
+    requestAnimationFrame(frame);
+  }
+});
+$('btnReset').addEventListener('click', reiniciar);
+['th','T'].forEach(id => $(id).addEventListener('input', recompute));
+['m','ue','uc'].forEach(id => $(id).addEventListener('input', reiniciar));
+$('atrito').addEventListener('change', reiniciar);
+document.querySelectorAll('input[name=cen]').forEach(r => r.addEventListener('change', reiniciar));
+['showForces','showComp'].forEach(id => $(id).addEventListener('change', () => { updatePanels(); drawAll(); }));
+
+reiniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colisões e energia</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --ep:#1565c0;   /* energia potencial */
+    --ec:#e65100;   /* energia cinética */
+    --ed:#8e9aa6;   /* energia dissipada */
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px;line-height:1.5}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .panel h2{font-size:1.05rem;font-weight:600;margin-bottom:10px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;
+  }
+  button:hover{background:#e0ecf9}
+  button.sec{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  .playbar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 26px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .toggles{display:flex;gap:26px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center;justify-content:space-between}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+  .fixos{display:flex;gap:8px 40px;flex-wrap:wrap}
+  .fixo{font-size:.92rem;color:var(--muted)}
+  .graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .res{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper)}
+  .res .lbl{font-size:.85rem;color:var(--muted);margin-bottom:2px;line-height:1.35}
+  .res .val{font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .nota{font-size:.88rem;color:var(--muted);margin-top:10px;line-height:1.5}
+  .status{padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500;line-height:1.5}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .tbl{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:.93rem}
+  th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+  th{font-weight:600;color:var(--muted);font-size:.85rem;vertical-align:bottom}
+  .vazio{color:var(--muted);text-align:left}
+  details.limites summary{cursor:pointer;font-weight:600;font-size:1.05rem}
+  details.limites ul{margin:10px 0 0 20px;line-height:1.6;font-size:.95rem}
+  @media (max-width:560px){ body{padding:12px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Colisões e energia</h1>
+    <p>Uma esfera é solta de uma altura h₀ e colide com o chão. Ajuste a altura e o coeficiente de restituição e acompanhe para onde vai a energia: colisão elástica (e = 1), inelástica (0 &lt; e &lt; 1) ou perfeitamente inelástica (e = 0).</p>
+  </header>
+
+  <div class="panel">
+    <div class="playbar">
+      <button id="btnPlay">▶ Iniciar</button>
+      <button id="btnReset" class="sec">↺ Reiniciar</button>
+      <span class="t" id="tClock">t = 0,00 s</span>
+    </div>
+    <canvas id="cvAnim" width="1000" height="380" aria-label="Esfera caindo e quicando, com os ressaltos lado a lado e a barra de energia ao lado"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="ctrl">
+        <label for="h0">Altura de queda, h₀ <b id="vh0"></b></label>
+        <input type="range" id="h0" min="0.20" max="2.00" step="0.05" value="1.00">
+      </div>
+      <div class="ctrl">
+        <label for="e">Coeficiente de restituição, e <b id="ve"></b></label>
+        <input type="range" id="e" min="0" max="1" step="0.01" value="0.80">
+      </div>
+    </div>
+    <div class="toggles">
+      <div class="fixos"><span class="fixo">Massa da esfera: 50 g</span><span class="fixo">g = 9,81 m/s²</span></div>
+      <div class="speedrow">
+        <label for="speed">Velocidade da animação</label>
+        <select id="speed">
+          <option value="2">2×</option>
+          <option value="1" selected>1×</option>
+          <option value="0.5">½×</option>
+          <option value="0.25">¼×</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="graphs">
+      <canvas id="cvY" width="490" height="260" aria-label="Altura da esfera em função do tempo"></canvas>
+      <canvas id="cvE" width="490" height="260" aria-label="Energia mecânica e energia dissipada em função do tempo"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Impactos</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Impacto, n</th><th>Velocidade ao chegar ao chão, vₙ (m/s)</th><th>Altura de ressalto, hₙ (cm)</th><th>Energia retida, hₙ/hₙ₋₁ (%)</th><th>Energia dissipada no impacto, ΔE (mJ)</th></tr></thead>
+        <tbody id="tbImp"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="painelStatus" hidden>
+    <div class="status ok" id="status"></div>
+  </div>
+
+  <div class="panel">
+    <details class="limites">
+      <summary>O modelo e seus limites</summary>
+      <ul>
+        <li>Entre os impactos, a esfera está em queda livre, sem resistência do ar, com g = 9,81 m/s². As alturas são medidas a partir da base da esfera; o tamanho da esfera na tela está fora de escala.</li>
+        <li>O movimento analisado é só o vertical. Na tela, a esfera se desloca para a direita apenas para separar os ressaltos: a posição horizontal acompanha o tempo, como num gráfico de y × t. Não há velocidade horizontal no balanço de energia.</li>
+        <li>As colisões são instantâneas. Em cada uma, a velocidade se inverte e é multiplicada por e: v′ = −e·v. Assim, a esfera retém a fração e² da energia mecânica e a altura de ressalto é hₙ = e²·hₙ₋₁.</li>
+        <li>O coeficiente e é o mesmo em todas as colisões. Em esferas reais, e cresce um pouco quando a velocidade de impacto diminui.</li>
+        <li>Com e constante, o modelo prevê infinitos impactos em tempo finito, T = t₀·(1 + e)/(1 − e), com t₀ = √(2h₀/g). Na realidade, a esfera para antes, pelo tempo de contato com o chão e pela vibração. Aqui, quando o ressalto seguinte seria menor que 1 mm, considera-se que a esfera parou, e a energia que restava se dissipa nesse último contato.</li>
+        <li>A simulação mostra até 10 impactos. Com e = 1, a esfera continuaria quicando indefinidamente.</li>
+        <li>A energia dissipada é a energia mecânica que deixa de ser cinética ou potencial da esfera: vira som, aumento de energia interna da esfera e do chão e vibração. O modelo não distingue essas parcelas.</li>
+        <li>O chão é rígido e preso à Terra, inicialmente em repouso. A Terra recebe o momento linear que a esfera perde em cada colisão, mas a energia cinética que ela adquire é desprezível e não aparece na barra de energia (veja “E a Terra?” nos materiais didáticos).</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => isFinite(v) ? v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-', '−') : '—';
+// passo "redondo" para as escalas dos gráficos (1, 2, 2,5 ou 5 × 10ⁿ)
+function passoRedondo(x){ const p = Math.pow(10, Math.floor(Math.log10(x))), r = x/p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10)*p; }
+const casas = passo => Math.max(0, -Math.floor(Math.log10(passo) + 1e-9) + (Math.abs(passo/Math.pow(10, Math.floor(Math.log10(passo))) - 2.5) < 1e-9 ? 1 : 0));
+const G = 9.81, M = 0.050, N_MAX = 10, H_PARADA = 0.001;
+const COR = {ep:'#1565c0', ec:'#e65100', ed:'#8e9aa6', ink:'#1e2a36', muted:'#5c6b7a', grade:'#e4eaf0', borda:'#9aa7b3'};
+
+const cvA = $('cvAnim'), ctxA = cvA.getContext('2d');
+const cvY = $('cvY'), ctxY = cvY.getContext('2d');
+const cvE = $('cvE'), ctxE = cvE.getContext('2d');
+
+// ---------- movimento: trechos de queda livre entre impactos (solução analítica) ----------
+let P = null;        // {h0, e, E0, seg:[{ts,te,y0,v0}], imp:[{t,v,vDepois,h,ret,dE}], tEnd, parou}
+let simTime = 0, playing = false, lastFrame = null;
+
+function calcular(){
+  const h0 = +$('h0').value, e = +$('e').value;
+  const E0 = M*G*h0, t0 = Math.sqrt(2*h0/G);
+  const seg = [{ts:0, te:t0, y0:h0, v0:0}], imp = [];
+  let t = t0, v = G*t0, hAnt = h0, parou = false;
+  for(let n = 1; n <= N_MAX; n++){
+    let vD = e*v, h = vD*vD/(2*G);
+    if(h < H_PARADA){ vD = 0; h = 0; parou = true; }      // ressalto menor que 1 mm: a esfera para
+    imp.push({n, t, v, vDepois:vD, h, ret: hAnt > 0 ? h/hAnt : NaN, dE: 0.5*M*(v*v - vD*vD)});
+    if(parou || n === N_MAX) break;
+    const dur = 2*vD/G;
+    seg.push({ts:t, te:t+dur, y0:0, v0:vD});
+    t += dur; v = vD; hAnt = h;
+  }
+  const tEnd = imp[imp.length-1].t;
+  return {h0, e, E0, t0, seg, imp, tEnd, parou};
+}
+
+// estado no instante t
+function estado(t){
+  t = Math.min(Math.max(t, 0), P.tEnd);
+  // depois do último impacto o movimento termina: a esfera parou ou atingiu o limite de 10 impactos
+  if(t >= P.tEnd){
+    const u = P.imp[P.imp.length-1];
+    return {y:0, v:u.vDepois};
+  }
+  let s = P.seg[0];
+  for(const q of P.seg){ if(t >= q.ts) s = q; else break; }
+  const tau = t - s.ts;
+  return {y: Math.max(0, s.y0 + s.v0*tau - 0.5*G*tau*tau), v: s.v0 - G*tau};
+}
+function energias(t){
+  const s = estado(t), Ep = M*G*s.y, Ec = 0.5*M*s.v*s.v;
+  return {Ep, Ec, Ed: Math.max(0, P.E0 - Ep - Ec)};
+}
+
+// ---------- cena ----------
+function drawAnim(){
+  const W = cvA.width, H = cvA.height;
+  ctxA.clearRect(0,0,W,H);
+  const gy = H - 50, topo = 64;
+  const esc = (gy - topo)/(P.h0*1.08);       // pixels por metro
+  const py = y => gy - y*esc;
+
+  // chão com hachuras
+  ctxA.strokeStyle = '#b8c2cc'; ctxA.lineWidth = 2;
+  ctxA.beginPath(); ctxA.moveTo(40, gy); ctxA.lineTo(620, gy); ctxA.stroke();
+  ctxA.lineWidth = 1;
+  for(let hx = 50; hx < 620; hx += 22){ ctxA.beginPath(); ctxA.moveTo(hx, gy); ctxA.lineTo(hx-11, gy+11); ctxA.stroke(); }
+
+  // régua vertical
+  const xr = 120, passo = P.h0 > 1 ? 0.1 : 0.05, rot = P.h0 > 1 ? 0.5 : 0.1;
+  ctxA.strokeStyle = COR.borda; ctxA.lineWidth = 1.5;
+  ctxA.beginPath(); ctxA.moveTo(xr, gy); ctxA.lineTo(xr, py(P.h0*1.05)); ctxA.stroke();
+  ctxA.font = '13px "Segoe UI", Arial'; ctxA.fillStyle = COR.muted; ctxA.textAlign = 'right';
+  for(let k = 0; k*passo <= P.h0*1.05 + 1e-9; k++){
+    const yv = k*passo, maior = Math.abs(yv/rot - Math.round(yv/rot)) < 1e-6;
+    ctxA.beginPath(); ctxA.moveTo(xr, py(yv)); ctxA.lineTo(xr + (maior ? 12 : 6), py(yv)); ctxA.stroke();
+    if(maior) ctxA.fillText(fmt(yv, 1), xr - 8, py(yv) + 4);
+  }
+  ctxA.textAlign = 'center'; ctxA.fillText('y (m)', xr, py(P.h0*1.05) - 12); ctxA.textAlign = 'left';
+
+  // Na tela, a posição horizontal acompanha o tempo (como na figura de y × t do roteiro):
+  // os ressaltos ficam lado a lado e as alturas podem ser comparadas.
+  const x0 = 180, x1 = 600, r = 15;
+  const px = t => x0 + (Math.min(t, P.tEnd)/P.tEnd)*(x1 - x0);
+  const pc = y => py(y) - r;                       // centro da esfera com a base em y
+
+  // altura inicial
+  ctxA.setLineDash([5,5]); ctxA.strokeStyle = COR.borda; ctxA.lineWidth = 1;
+  ctxA.beginPath(); ctxA.moveTo(xr, py(P.h0)); ctxA.lineTo(x0, py(P.h0)); ctxA.stroke();
+  ctxA.setLineDash([]);
+
+  // rastro da base da esfera (de onde as alturas são medidas) até o instante atual
+  const tMax = Math.min(simTime, P.tEnd);
+  if(tMax > 0){
+    ctxA.strokeStyle = '#9fb3c6'; ctxA.lineWidth = 2; ctxA.beginPath();
+    const n = 500, ts = [];
+    for(let i = 0; i <= n; i++) ts.push(tMax*i/n);
+    P.imp.forEach(u => { if(u.t < tMax) ts.push(u.t); });   // os impactos entram exatos no traçado
+    ts.sort((a, b) => a - b);
+    ts.forEach((t, i) => { const xx = px(t), yy = py(estado(t).y); if(i === 0) ctxA.moveTo(xx, yy); else ctxA.lineTo(xx, yy); });
+    ctxA.stroke();
+  }
+
+  // rótulos das alturas: h₀ no início e hₙ no topo de cada ressalto já atingido
+  const subs = ['₁','₂','₃','₄','₅','₆','₇','₈','₉','₁₀'];
+  ctxA.font = '15px "Cambria Math", Georgia, serif'; ctxA.textAlign = 'center';
+  ctxA.fillStyle = COR.ink; ctxA.fillText('h₀', x0, py(P.h0) - 2*r - 8);
+  ctxA.fillStyle = COR.ec;
+  P.imp.forEach((u, k) => {
+    const tTopo = u.t + u.vDepois/G;
+    if(u.h <= 0 || simTime < tTopo - 1e-9 || tTopo > P.tEnd + 1e-9) return;
+    const largura = px(tTopo + u.vDepois/G) - px(u.t);   // largura do arco na tela
+    if(largura < 26) return;                               // arcos estreitos demais: sem rótulo
+    ctxA.fillText('h' + subs[k], px(tTopo), py(u.h) - 2*r - 8);
+  });
+  ctxA.textAlign = 'left';
+
+  // esfera (base em y)
+  const s = estado(simTime), xe = px(simTime), cy = pc(s.y);
+  const gr = ctxA.createRadialGradient(xe - 5, cy - 6, 2, xe, cy, r);
+  gr.addColorStop(0, '#9fb8cf'); gr.addColorStop(1, '#4a6782');
+  ctxA.fillStyle = gr; ctxA.beginPath(); ctxA.arc(xe, cy, r, 0, 2*Math.PI); ctxA.fill();
+
+  // barra de energia (soma constante = E₀)
+  const bx = 720, bw = 70, bt = 60, bb = gy, bh = bb - bt;
+  const en = energias(simTime);
+  const segs = [['Ep', en.Ep, COR.ep, 'Potencial'], ['Ec', en.Ec, COR.ec, 'Cinética'], ['Ed', en.Ed, COR.ed, 'Dissipada']];
+  let yb = bb;
+  segs.forEach(([, val, cor]) => {
+    const hpx = val/P.E0*bh;
+    ctxA.fillStyle = cor; ctxA.fillRect(bx, yb - hpx, bw, hpx);
+    yb -= hpx;
+  });
+  ctxA.strokeStyle = COR.ink; ctxA.lineWidth = 1.5; ctxA.strokeRect(bx, bt, bw, bh);
+  ctxA.fillStyle = COR.ink; ctxA.font = '600 15px "Segoe UI", Arial'; ctxA.textAlign = 'left';
+  ctxA.fillText('Energia', bx, bt - 34);
+  ctxA.font = '14px "Segoe UI", Arial'; ctxA.fillStyle = COR.muted;
+  ctxA.fillText('E₀ = ' + fmt(P.E0, 3) + ' J', bx, bt - 14);
+  // legenda com valores
+  const lx = bx + bw + 18;
+  segs.forEach(([, val, cor, nome], k) => {
+    const ly = bt + 30 + k*56;
+    ctxA.fillStyle = cor; ctxA.fillRect(lx, ly - 11, 14, 14);
+    ctxA.fillStyle = COR.ink; ctxA.font = '600 14px "Segoe UI", Arial';
+    ctxA.fillText(nome, lx + 22, ly + 1);
+    ctxA.font = '14px "Segoe UI", Arial'; ctxA.fillStyle = COR.muted;
+    ctxA.fillText(fmt(val, 3) + ' J  (' + fmt(100*val/P.E0, 0) + ' %)', lx + 22, ly + 21);
+  });
+  ctxA.fillStyle = COR.ink; ctxA.font = '14px "Segoe UI", Arial';
+  ctxA.fillText('Mecânica: ' + fmt(en.Ep + en.Ec, 3) + ' J', lx, bb - 22);
+  ctxA.fillText('Total: ' + fmt(en.Ep + en.Ec + en.Ed, 3) + ' J', lx, bb - 2);
+
+  $('tClock').textContent = 't = ' + fmt(Math.min(simTime, P.tEnd), 2) + ' s';
+}
+
+// ---------- gráficos ----------
+function eixos(ctx, cv, titulo, maxDado){
+  const W = cv.width, H = cv.height, L = 60, Rm = 15, T = 34, B = 44, pw = W-L-Rm, ph = H-T-B;
+  ctx.clearRect(0,0,W,H);
+  const pv = passoRedondo(maxDado/4), maxV = Math.ceil(maxDado*1.04/pv - 1e-9)*pv;
+  const pt = passoRedondo(P.tEnd/5);
+  const X = t => L + (t/P.tEnd)*pw, Y = v => T + ph*(1 - v/maxV);
+  ctx.strokeStyle = COR.grade; ctx.lineWidth = 1; ctx.font = '12px "Segoe UI", Arial'; ctx.fillStyle = COR.muted;
+  for(let vv = 0; vv <= maxV + 1e-9; vv += pv){
+    ctx.beginPath(); ctx.moveTo(L, Y(vv)); ctx.lineTo(W-Rm, Y(vv)); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(fmt(vv, casas(pv)), L-6, Y(vv)+4);
+  }
+  for(let tt = 0; tt <= P.tEnd + 1e-9; tt += pt){
+    ctx.beginPath(); ctx.moveTo(X(tt), T); ctx.lineTo(X(tt), T+ph); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillText(fmt(tt, casas(pt)), X(tt), T+ph+18);
+  }
+  ctx.strokeStyle = COR.borda; ctx.lineWidth = 1.5; ctx.strokeRect(L, T, pw, ph);
+  ctx.fillStyle = COR.ink; ctx.font = '600 15px "Segoe UI", Arial'; ctx.textAlign = 'left';
+  ctx.fillText(titulo, L, 20);
+  ctx.font = '12px "Segoe UI", Arial'; ctx.fillStyle = COR.muted; ctx.textAlign = 'center';
+  ctx.fillText('Tempo, t (s)', L + pw/2, H - 8);
+  return {X, Y, L, T, pw, ph};
+}
+function curva(ctx, A, f, cor, larg, tracejado){
+  const tMax = Math.min(simTime, P.tEnd);
+  if(tMax <= 0) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 2, A.pw, A.ph + 4); ctx.clip();
+  ctx.strokeStyle = cor; ctx.lineWidth = larg; if(tracejado) ctx.setLineDash([6,5]);
+  ctx.beginPath();
+  const n = 600, ts = [];
+  for(let i = 0; i <= n; i++) ts.push(tMax*i/n);
+  P.imp.forEach(u => { if(u.t < tMax){ ts.push(u.t - 1e-9); ts.push(u.t); } });   // degraus e impactos exatos
+  ts.sort((a, b) => a - b);
+  ts.forEach((t, i) => { const xx = A.X(t), yy = A.Y(f(t)); if(i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); });
+  ctx.stroke(); ctx.restore();
+}
+function drawGraphs(){
+  // altura
+  const Ay = eixos(ctxY, cvY, 'Altura, y (m)', P.h0);
+  curva(ctxY, Ay, t => estado(t).y, COR.ink, 2);
+  ctxY.fillStyle = COR.ec;
+  P.imp.forEach(u => { if(u.t <= simTime + 1e-9){ ctxY.beginPath(); ctxY.arc(Ay.X(u.t), Ay.Y(0), 4, 0, 2*Math.PI); ctxY.fill(); } });
+  // energia
+  const Ae = eixos(ctxE, cvE, 'Energia, E (J)', P.E0);
+  ctxE.save(); ctxE.setLineDash([6,5]); ctxE.strokeStyle = COR.borda; ctxE.lineWidth = 1.2;
+  ctxE.beginPath(); ctxE.moveTo(Ae.L, Ae.Y(P.E0)); ctxE.lineTo(Ae.L + Ae.pw, Ae.Y(P.E0)); ctxE.stroke(); ctxE.restore();
+  curva(ctxE, Ae, t => { const q = energias(t); return q.Ep + q.Ec; }, COR.ink, 2.2);
+  curva(ctxE, Ae, t => energias(t).Ed, COR.ed, 2.2);
+  // legenda
+  ctxE.font = '12px "Segoe UI", Arial';
+  const leg = [['Mecânica', COR.ink, false], ['Dissipada', COR.ed, false], ['Total, E₀', COR.borda, true]];
+  let xx = Ae.L + Ae.pw;
+  ctxE.textAlign = 'left';
+  for(let k = leg.length - 1; k >= 0; k--){
+    const [t, c, tr] = leg[k], w = ctxE.measureText(t).width;
+    xx -= w + 30;
+    ctxE.save(); ctxE.strokeStyle = c; ctxE.lineWidth = 2; if(tr) ctxE.setLineDash([5,4]);
+    ctxE.beginPath(); ctxE.moveTo(xx, 16); ctxE.lineTo(xx + 18, 16); ctxE.stroke(); ctxE.restore();
+    ctxE.fillStyle = COR.muted; ctxE.fillText(t, xx + 22, 20);
+  }
+}
+
+// ---------- tabela e status ----------
+function updatePanels(){
+  const linhas = P.imp.filter(u => u.t <= simTime + 1e-9);
+  $('tbImp').innerHTML = linhas.length ? linhas.map(u => `<tr><td>${u.n}</td><td>${fmt(u.v,2)}</td><td>${fmt(100*u.h,2)}</td><td>${fmt(100*u.ret,1)}</td><td>${fmt(1000*u.dE,1)}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="vazio">Os impactos aparecem aqui durante a queda.</td></tr>`;
+
+  const fim = simTime >= P.tEnd - 1e-9;
+  $('painelStatus').hidden = !fim;
+  if(fim){
+    const e = P.e, ed = P.E0 - (0.5*M*P.imp[P.imp.length-1].vDepois**2);
+    let txt;
+    if(e === 1){
+      txt = '✓ Colisões elásticas (e = 1): a esfera retém toda a energia mecânica e volta sempre à altura h₀. Ela continuaria quicando indefinidamente.';
+    } else if(e === 0){
+      txt = '✓ Colisão perfeitamente inelástica (e = 0): a esfera fica presa ao chão e segue com a Terra. Toda a energia cinética que tinha ao chegar ao chão, ' + fmt(P.E0,3) + ' J, foi dissipada no impacto.';
+    } else {
+      txt = '✓ Colisões inelásticas (e = ' + fmt(e,2) + '): em cada impacto, a esfera retém e² = ' + fmt(100*e*e,1) + ' % da energia mecânica, e as alturas de ressalto caem na mesma proporção. ';
+      txt += P.parou ? 'No ' + P.imp.length + 'º impacto, o ressalto seria menor que 1 mm, e a esfera parou: toda a energia inicial foi dissipada.'
+                     : 'Até o 10º impacto foram dissipados ' + fmt(ed,3) + ' J (' + fmt(100*ed/P.E0,0) + ' % de E₀). A esfera continuaria quicando, com ressaltos cada vez menores.';
+      txt += ' Em todo o movimento, a energia total (mecânica + dissipada) permaneceu igual a E₀.';
+    }
+    $('status').textContent = txt;
+  }
+}
+
+function drawAll(){ drawAnim(); drawGraphs(); updatePanels(); }
+
+function recompute(){
+  P = calcular();
+  $('vh0').textContent = fmt(P.h0, 2) + ' m';
+  $('ve').textContent = fmt(P.e, 2);
+  simTime = 0; playing = false; lastFrame = null;
+  $('btnPlay').textContent = '▶ Iniciar';
+  drawAll();
+}
+
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame === null) lastFrame = ts;
+  const dt = Math.min((ts - lastFrame)/1000, 0.05);
+  lastFrame = ts;
+  simTime += dt*(+$('speed').value);
+  if(simTime >= P.tEnd){
+    simTime = P.tEnd; playing = false;
+    $('btnPlay').textContent = '▶ Iniciar';
+  }
+  drawAll();
+  if(playing) requestAnimationFrame(frame);
+}
+
+$('btnPlay').addEventListener('click', () => {
+  if(playing){ playing = false; $('btnPlay').textContent = '▶ Continuar'; return; }
+  if(simTime >= P.tEnd) simTime = 0;
+  playing = true; lastFrame = null; $('btnPlay').textContent = '⏸ Pausar';
+  requestAnimationFrame(frame);
+});
+$('btnReset').addEventListener('click', recompute);
+['h0','e'].forEach(id => $(id).addEventListener('input', recompute));
+
+recompute();
+</script>
+</body>
+</html>

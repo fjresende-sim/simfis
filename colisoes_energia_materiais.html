@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colisões e Energia — Materiais Didáticos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --mec:#e65100; --azul:#1565c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:18px}
+  .crumbs{font-size:.92rem;margin-bottom:10px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--mec);text-decoration:underline}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:.98rem;margin-top:4px}
+  header .abrir{display:inline-block;margin-top:12px;font-size:.95rem;font-weight:600;
+    color:var(--mec);text-decoration:none;border:1px solid var(--mec);
+    border-radius:7px;padding:7px 16px;background:#fff7f2}
+  header .abrir:hover{background:#ffefe4}
+
+  details.topico{background:var(--paper);border:1px solid var(--line);
+    border-left:4px solid var(--mec);border-radius:10px;margin-bottom:14px}
+  details.topico summary{
+    cursor:pointer;padding:16px 20px;font-size:1.12rem;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:12px;user-select:none;
+  }
+  details.topico summary::-webkit-details-marker{display:none}
+  details.topico summary::before{content:'▸';color:var(--mec);font-size:1rem;
+    transition:transform .15s ease}
+  details.topico[open] summary::before{transform:rotate(90deg)}
+  details.topico summary:hover{background:#fff7f2;border-radius:10px}
+  details.topico .conteudo{padding:2px 24px 20px}
+  .conteudo p{color:var(--ink);line-height:1.65;margin-bottom:10px}
+  .conteudo p.obs{color:var(--muted);font-size:.95rem}
+  .conteudo .eqp{font-family:"Cambria Math",Georgia,serif;font-size:1.05rem;
+    text-align:center;color:var(--ink);margin:10px 0 12px;line-height:1.8}
+  .conteudo table.tab{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:.94rem}
+  .conteudo table.tab th{text-align:left;font-weight:600;color:var(--ink);
+    border-bottom:2px solid var(--mec);padding:6px 8px}
+  .conteudo table.tab td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--ink)}
+  .conteudo table.tab td:last-child{color:var(--muted);font-size:.92rem}
+  .conteudo table.num td{font-variant-numeric:tabular-nums}
+  .conteudo table.num td:last-child{color:var(--ink);font-size:.94rem}
+  .conteudo h4{font-size:1.0rem;font-weight:600;margin:14px 0 6px}
+  .tabwrap{overflow-x:auto}
+
+  .atv{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px}
+  .atv h3{font-size:1.0rem;font-weight:600;margin-bottom:6px}
+  .atv p{font-size:.96rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+  .atv p:last-child{margin-bottom:0}
+  .atv .tag{display:inline-block;font-size:.8rem;font-weight:600;color:var(--azul);
+    background:#eef4fb;border-radius:5px;padding:2px 8px;margin-bottom:8px}
+  footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    details.topico summary::before{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumbs"><a href="index.html">← Voltar ao catálogo SimFis</a></div>
+    <h1>Colisões e energia — Materiais didáticos</h1>
+    <p class="sub">Clique em um tópico para abrir a descrição da simulação, os roteiros de experimentos simulados, a discussão sobre o papel da Terra nas colisões e as estratégias de uso em resolução de problemas.</p>
+    <a class="abrir" href="colisoes_energia.html">Abrir simulação →</a>
+  </header>
+
+  <details class="topico">
+    <summary>Descrição da simulação</summary>
+    <div class="conteudo">
+      <h4>O que a simulação apresenta</h4>
+      <p>Uma esfera de 50 g é solta, a partir do repouso, de uma altura h₀ e colide repetidas vezes com o chão. O estudante escolhe a altura de queda e o <b>coeficiente de restituição</b> e, que define o tipo de colisão: <b>elástica</b> (e = 1), <b>inelástica</b> (0 &lt; e &lt; 1) ou <b>perfeitamente inelástica</b> (e = 0). Na cena, os ressaltos aparecem lado a lado, com as alturas h₀, h₁, h₂, … indicadas ao lado de uma régua. Uma barra de energia, de altura fixa E₀, mostra a cada instante como a energia inicial se divide em potencial, cinética e dissipada. Os gráficos y(t) e E(t) e a tabela de impactos completam a análise; ao final, uma mensagem classifica a colisão e resume o balanço de energia.</p>
+
+      <h4>Modelo físico</h4>
+      <p>Entre os impactos, a esfera está em queda livre. Ela chega ao chão pela primeira vez no instante t₀ e com velocidade v₁:</p>
+      <p class="eqp">t₀ = √(2h₀/g) &nbsp;&nbsp;&nbsp; v₁ = √(2g·h₀)</p>
+      <p>Em cada colisão, a velocidade se inverte e é multiplicada pelo coeficiente de restituição: v′ = −e·v. Como a altura de ressalto é proporcional ao quadrado da velocidade de saída, cada colisão multiplica a altura, e a energia mecânica, por e²:</p>
+      <p class="eqp">hₙ = e²·hₙ₋₁ = e²ⁿ·h₀ &nbsp;&nbsp;&nbsp; Eₙ = e²ⁿ·E₀ &nbsp;&nbsp;&nbsp; ΔEₙ = (1 − e²)·Eₙ₋₁</p>
+      <p>A energia dissipada não desaparece: ela vira som, aumento de energia interna da esfera e do chão e vibração. Por isso, a soma da energia mecânica com a energia dissipada permanece igual a E₀ = m·g·h₀ durante todo o movimento. Com e constante, os intervalos entre impactos formam uma progressão geométrica, e o tempo total até a esfera parar é finito, mesmo com infinitos impactos:</p>
+      <p class="eqp">T = t₀·(1 + e)/(1 − e)</p>
+
+      <h4>Parâmetros da simulação</h4>
+      <div class="tabwrap">
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
+        <tr><td>Altura de queda h₀</td><td>0,20 a 2,00 m</td><td>medida a partir da base da esfera</td></tr>
+        <tr><td>Coeficiente de restituição e</td><td>0 a 1</td><td>o mesmo em todas as colisões</td></tr>
+        <tr><td>Massa da esfera m</td><td>50 g (fixa)</td><td>próxima da massa de uma bola de golfe</td></tr>
+        <tr><td>Aceleração da gravidade g</td><td>9,81 m/s²</td><td>o mesmo valor da Experiência de colisões inelásticas</td></tr>
+        <tr><td>Número de impactos</td><td>até 10</td><td>a esfera para antes se o ressalto seguinte for menor que 1 mm</td></tr>
+      </table>
+      </div>
+
+      <h4>Hipóteses e limitações</h4>
+      <p class="obs">Não há resistência do ar, e as colisões são instantâneas. O coeficiente de restituição é o mesmo em todas as colisões; em esferas reais, ele cresce um pouco quando a velocidade de impacto diminui. Quando o ressalto seguinte seria menor que 1 mm, considera-se que a esfera parou, e a energia restante se dissipa nesse último contato: o modelo com e constante preveria infinitos impactos. O deslocamento lateral da esfera na tela serve só para separar os ressaltos (a posição horizontal acompanha o tempo); o movimento analisado é apenas o vertical.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Experimentos simulados</summary>
+    <div class="conteudo">
+      <p>Roteiros em que a simulação é usada como bancada virtual. Os valores de referência supõem h₀ = 1,00 m, para a qual E₀ = 0,491 J.</p>
+      <div class="atv">
+        <span class="tag">Roteiro 1</span>
+        <h3>Os três tipos de colisão</h3>
+        <p>Com h₀ = 1,00 m, simular com e = 1, e = 0,6 e e = 0. Em cada caso, observar a barra de energia logo antes e logo depois do 1º impacto e anotar quanto da energia mecânica foi retido. Relacionar cada caso com a classificação da colisão: com e = 1 nada se dissipa; com e = 0,6 a esfera retém 36 %; com e = 0 a esfera não ressalta, e toda a energia cinética se dissipa no primeiro impacto.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 2</span>
+        <h3>A fração retida não depende da altura</h3>
+        <p>Fixar e = 0,8 e simular com h₀ = 0,50 m, 1,00 m e 1,50 m. Registrar h₁ e calcular h₁/h₀ em cada caso: a razão é sempre 0,64 = e². Em seguida, usar a tabela de impactos de uma das simulações para construir o gráfico da altura de ressalto hₙ em função da altura de queda hₙ₋₁ e mostrar que o declive da reta é e². Comparar com a análise feita na Experiência <i>Análise de colisões inelásticas</i>, em que os mesmos pontos vêm de medidas reais.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 3</span>
+        <h3>Infinitos impactos em tempo finito?</h3>
+        <p>Com h₀ = 1,00 m e e = 0,5, calcular o tempo total previsto pelo modelo, T = t₀·(1 + e)/(1 − e) ≈ 1,35 s. Simular e anotar o instante em que a esfera para: 1,30 s, no 5º impacto, porque o ressalto seguinte seria menor que 1 mm. Discutir por que a soma de infinitos intervalos pode ser finita, a relação com o paradoxo de Zenão e por que uma esfera real para antes do que o modelo prevê.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Roteiro 4</span>
+        <h3>Energia mecânica e energia total</h3>
+        <p>Com e = 0,8, observar o gráfico E(t). Responder: por que a energia mecânica é constante entre dois impactos e cai em degraus? Por que cada degrau é menor que o anterior, se a fração retida é sempre a mesma? Mostrar, com os valores da tabela de impactos, que a energia dissipada acumulada mais a energia mecânica é sempre 0,491 J.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>E a Terra?</summary>
+    <div class="conteudo">
+      <p>Em cada colisão, o momento linear da esfera muda de sentido, e com e = 0 ele simplesmente desaparece. Isso não viola a conservação do momento linear: o sistema isolado é <b>esfera + Terra</b>, e o que a esfera perde a Terra recebe. Com o eixo y orientado para cima, a esfera chega ao chão com momento p = −m·v e sai com p′ = +e·m·v. A Terra recebe</p>
+      <p class="eqp">Δp<sub>Terra</sub> = p − p′ = −(1 + e)·m·v</p>
+      <p>isto é, um impulso para baixo. Sua velocidade de recuo e sua energia cinética, com M = 5,97 × 10²⁴ kg, são</p>
+      <p class="eqp">v<sub>Terra</sub> = Δp<sub>Terra</sub>/M &nbsp;&nbsp;&nbsp; E<sub>Terra</sub> = Δp<sub>Terra</sub>²/(2M) = (1 + e)²·(m/M)·E<sub>c</sub></p>
+      <p>em que E<sub>c</sub> = ½·m·v² é a energia cinética da esfera ao chegar ao chão. Como m/M ≈ 8 × 10⁻²⁷, a Terra recebe um momento linear da mesma ordem que o da esfera, mas praticamente nenhuma energia. A tabela mostra o 1º impacto de uma esfera de 50 g solta de 1,00 m (v = 4,43 m/s e E<sub>c</sub> = 0,491 J):</p>
+      <div class="tabwrap">
+      <table class="tab num">
+        <tr><th>Tipo de colisão</th><th>Momento da esfera depois, p′ (kg·m/s)</th><th>Momento recebido pela Terra (kg·m/s)</th><th>Recuo da Terra (m/s)</th><th>Energia cinética da Terra (J)</th></tr>
+        <tr><td>Elástica (e = 1)</td><td>+0,221</td><td>−0,443</td><td>−7,4 × 10⁻²⁶</td><td>1,6 × 10⁻²⁶</td></tr>
+        <tr><td>Inelástica (e = 0,8)</td><td>+0,177</td><td>−0,399</td><td>−6,7 × 10⁻²⁶</td><td>1,3 × 10⁻²⁶</td></tr>
+        <tr><td>Inelástica (e = 0,5)</td><td>+0,111</td><td>−0,332</td><td>−5,6 × 10⁻²⁶</td><td>9,2 × 10⁻²⁷</td></tr>
+        <tr><td>Perfeitamente inelástica (e = 0)</td><td>0</td><td>−0,221</td><td>−3,7 × 10⁻²⁶</td><td>4,1 × 10⁻²⁷</td></tr>
+      </table>
+      </div>
+      <p>Na colisão perfeitamente inelástica, a esfera e a Terra seguem juntas depois do choque, como manda a definição; como a massa da Terra é enorme, a velocidade comum é praticamente zero, e toda a energia cinética da esfera se dissipa. Esse é um caso particular: entre corpos de massas comparáveis, uma colisão perfeitamente inelástica não dissipa toda a energia cinética. Se o alvo estiver em repouso, a fração dissipada é m₂/(m₁ + m₂), metade para massas iguais.</p>
+      <p class="obs">Curiosamente, a colisão elástica é a que mais transfere momento linear à Terra: a esfera inverte o sentido da velocidade sem perder rapidez, e a variação do seu momento é o dobro da que ocorre na colisão perfeitamente inelástica.</p>
+      <div class="atv">
+        <span class="tag">Atividade</span>
+        <h3>Para onde vai o momento linear?</h3>
+        <p>a) Calcule o momento linear da esfera antes e depois do 1º impacto para e = 0,8 e h₀ = 1,00 m. O momento da esfera se conservou?</p>
+        <p>b) Use a conservação do momento linear do sistema esfera + Terra para obter a velocidade de recuo da Terra.</p>
+        <p>c) Calcule a energia cinética da Terra e compare com a energia dissipada no impacto, mostrada na tabela da simulação. Por que a Terra pode receber momento linear sem receber energia?</p>
+        <p>d) Em qual tipo de colisão a Terra recebe mais momento linear? Explique.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Estratégias para resolução de problemas</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Estratégia 1</span>
+        <h3>Prever — observar — explicar</h3>
+        <p>Antes de cada simulação, o estudante prevê a altura do 1º ressalto e a fração da energia retida, a partir de h₀ e e. Uma previsão comum, e incorreta, é que a esfera perca uma fração e da energia, e não e². A comparação com a barra de energia e com a tabela de impactos explicita a relação entre velocidade e energia: como a energia cinética depende de v², multiplicar a velocidade por e multiplica a energia por e².</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 2</span>
+        <h3>Leitura e interpretação de gráficos</h3>
+        <p>Problemas formulados sobre os gráficos: no gráfico y(t), relacionar a largura de cada arco (o tempo de voo) com a sua altura; no gráfico E(t), explicar por que a energia mecânica é constante entre os impactos e cai em degraus, e por que a energia dissipada e a mecânica somam sempre E₀. Uma pergunta produtiva: se a altura do ressalto cai à metade, o tempo de voo também cai à metade?</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Material didático de uso livre para fins educacionais — SimFis, Grupo de Pesquisa
+    Espaços e Recursos Alternativos de Ensino e Aprendizagem (CNPq), Departamento de
+    Física e Química, ICEI, PUC Minas.
+  </footer>
+</div>
+</body>
+</html>

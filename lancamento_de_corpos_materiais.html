@@ -77,16 +77,14 @@
     <summary>Descrição da simulação</summary>
     <div class="conteudo">
       <h4>O que a simulação apresenta</h4>
-      <p>Uma esfera é lançada de uma altura h, com velocidade inicial v₀ e ângulo θ medido em relação à horizontal, em condições típicas de uma bancada de laboratório. O movimento pode ser observado sem arraste do ar ou com arraste; nesse caso, a trajetória sem arraste aparece simultaneamente como referência tracejada, junto de uma esfera azul vazada que marca a posição que o corpo teria a cada instante. A cena traz um rastro estroboscópico e, atrás de um toggle, o sistema de coordenadas graduado de 0,05 m. Quatro gráficos acompanham o movimento — x(t), y(t), v<sub>x</sub>(t) e v<sub>y</sub>(t) — com o valor inicial indicado sobre cada curva, e cartões apresentam alcance, altura máxima e tempo de voo.</p>
+      <p>Uma esfera é lançada de uma altura h, com velocidade inicial v₀ e ângulo θ medido em relação à horizontal, em condições típicas de uma bancada de laboratório. A cena traz um rastro estroboscópico e, atrás de um toggle, o sistema de coordenadas graduado de 0,05 m. Quatro gráficos acompanham o movimento — x(t), y(t), v<sub>x</sub>(t) e v<sub>y</sub>(t) — com o valor inicial indicado sobre cada curva, e cartões apresentam alcance, altura máxima e tempo de voo. O conteúdo central é a <b>composição dos movimentos</b>: horizontal uniforme e vertical uniformemente variado, ocorrendo simultaneamente e de forma independente.</p>
 
       <h4>Modelo físico</h4>
-      <p>O corpo é tratado como partícula, com o eixo x horizontal no sentido do lançamento e o eixo y vertical para cima, origem no ponto de lançamento projetado no chão. As condições iniciais são x(0) = 0, y(0) = h, v<sub>x</sub>(0) = v₀·cos θ e v<sub>y</sub>(0) = v₀·sen θ. <b>Sem arraste</b>, o movimento horizontal é uniforme e o vertical uniformemente variado:</p>
+      <p>O corpo é tratado como partícula, com o eixo x horizontal no sentido do lançamento e o eixo y vertical para cima, origem no ponto de lançamento projetado no chão. As condições iniciais são x(0) = 0, y(0) = h, v<sub>x</sub>(0) = v₀·cos θ e v<sub>y</sub>(0) = v₀·sen θ. A única força sobre a esfera após o lançamento é o peso, de modo que o movimento horizontal é uniforme e o vertical uniformemente variado:</p>
       <p class="eqp">x(t) = v₀·cos θ·t &nbsp;&nbsp;&nbsp;&nbsp; y(t) = h + v₀·sen θ·t − ½·g·t²</p>
-      <p><b>Com arraste</b>, adota-se o modelo de <b>arraste linear</b> (força proporcional à velocidade e oposta ao movimento), no qual as componentes se desacoplam:</p>
-      <p class="eqp">m·dv<sub>x</sub>/dt = −b·v<sub>x</sub> &nbsp;&nbsp;&nbsp;&nbsp; m·dv<sub>y</sub>/dt = −m·g − b·v<sub>y</sub></p>
-      <p>com soluções</p>
-      <p class="eqp">v<sub>x</sub>(t) = v₀·cos θ·e<sup>−t/τ</sup> &nbsp;&nbsp;&nbsp;&nbsp; v<sub>y</sub>(t) = −v<sub>T</sub> + (v₀·sen θ + v<sub>T</sub>)·e<sup>−t/τ</sup></p>
-      <p>em que v<sub>T</sub> = m·g/b é a velocidade terminal e τ = m/b o tempo característico do arraste. Como consequência, v<sub>x</sub> deixa de ser constante, o alcance e a altura máxima diminuem e a trajetória torna-se assimétrica: a descida é mais íngreme e mais lenta que a subida.</p>
+      <p class="eqp">v<sub>x</sub>(t) = v₀·cos θ &nbsp;(constante) &nbsp;&nbsp;&nbsp;&nbsp; v<sub>y</sub>(t) = v₀·sen θ − g·t</p>
+      <p>O tempo de voo sai de y(t) = 0, e o alcance é obtido multiplicando-o pela velocidade horizontal:</p>
+      <p class="eqp">t<sub>voo</sub> = [v₀·sen θ + √((v₀·sen θ)² + 2gh)] / g &nbsp;&nbsp;&nbsp;&nbsp; A = v<sub>x</sub>·t<sub>voo</sub></p>
 
       <h4>Parâmetros da simulação</h4>
       <table class="tab">
@@ -94,14 +92,13 @@
         <tr><td>Velocidade de lançamento v₀</td><td>0 a 3,0 m/s</td><td>v₀ = 0 reproduz a queda a partir do repouso</td></tr>
         <tr><td>Ângulo de lançamento θ</td><td>0° a 90°</td><td>0°: horizontal; 90°: vertical</td></tr>
         <tr><td>Altura de lançamento h</td><td>0 a 1,40 m</td><td>escala de bancada de laboratório</td></tr>
-        <tr><td>Massa da esfera m</td><td>200 g (fixa)</td><td>parâmetro do modelo</td></tr>
-        <tr><td>Coeficiente de arraste b</td><td>0,30 kg/s (fixo)</td><td>v_T ≈ 6,5 m/s; τ ≈ 0,67 s</td></tr>
+        <tr><td>Esfera</td><td>maciça, 200 g</td><td>não afeta o movimento — ver limitações</td></tr>
         <tr><td>Aceleração da gravidade g</td><td>9,8 m/s²</td><td>valor adotado em todo o SimFis</td></tr>
       </table>
-      <p>A massa e o coeficiente de arraste são mantidos fixos porque a simulação foi concebida para exploração cinemática: as grandezas de investigação são v₀, θ e h. A dependência do movimento em relação a m e b é explorada na simulação Queda dos corpos.</p>
+      <p>A simulação foi concebida para exploração cinemática: as grandezas de investigação são v₀, θ e h. O efeito do ar sobre a queda é explorado na simulação <a href="queda_dos_corpos_materiais.html">Queda dos corpos</a>, em que massa e material são justamente o objeto de estudo.</p>
 
       <h4>Hipóteses e limitações</h4>
-      <p class="obs">O arraste linear descreve bem esferas pequenas em baixas velocidades; para corpos rápidos ou de grande área frontal, o arraste real cresce aproximadamente com o quadrado da velocidade e o modelo deixa de ser adequado. Por isso as faixas de velocidade e altura são as de uma bancada. Não são considerados a rotação da esfera, o empuxo do ar e o vento.</p>
+      <p class="obs">O <b>arraste do ar não é modelado</b>, e isso não é uma simplificação de conveniência: para uma esfera maciça de 200 g (raio ≈ 1,8 cm) lançada a até 3 m/s de até 1,4 m de altura, a força de arraste vale cerca de 0,3% do peso no instante do impacto, e o alcance muda menos de 0,2% — cerca de 2 mm em 1,7 m, indetectável em qualquer medida de bancada. Vale notar ainda que, nessa escala, o arraste tampouco seria do tipo F = b·v: a lei linear vale no regime de Stokes (Reynolds abaixo de 1), o que no ar exigiria velocidades menores que 0,4 mm/s para uma esfera desse tamanho. O arraste passa a importar quando a razão massa/área cai — uma bola de isopor de 5 g e 5 cm de raio, no mesmo lançamento, perderia 18% do alcance. Também não são considerados a rotação da esfera, o empuxo do ar e o vento.</p>
     </div>
   </details>
 
@@ -121,8 +118,8 @@
       </div>
       <div class="atv">
         <span class="tag">Roteiro 3</span>
-        <h3>Assimetria da trajetória com arraste</h3>
-        <p>Com θ = 90° (lançamento vertical) e arraste ligado, usar o gráfico de v_y(t) para medir o tempo de subida (instante em que v_y = 0) e o tempo de descida, e comparar os dois. Repetir com θ = 60° observando, na cena, que a descida é mais íngreme que a subida — o corpo não volta pelo "mesmo caminho".</p>
+        <h3>Simetria da trajetória sem arraste</h3>
+        <p>Com θ = 60° e h = 0, usar o gráfico de v_y(t) para medir o tempo de subida (instante em que v_y = 0) e o de descida, e verificar que são iguais. Confirmar na cena que o rastro estroboscópico é simétrico em relação ao ponto mais alto e que a velocidade de chegada tem o mesmo módulo da de lançamento. Em seguida, repetir com h = 0,90 m e explicar por que a simetria se perde.</p>
       </div>
     </div>
   </details>
@@ -138,7 +135,7 @@
       <div class="atv">
         <span class="tag">Estratégia 2</span>
         <h3>Leitura e interpretação de gráficos</h3>
-        <p>Problemas formulados diretamente sobre os quatro gráficos: identificar em qual instante o corpo atinge a altura máxima usando v_y(t), obter o alcance a partir de x(t), reconhecer que v_x(t) é constante sem arraste e decrescente com arraste, e relacionar a inclinação de cada curva com a grandeza correspondente.</p>
+        <p>Problemas formulados diretamente sobre os quatro gráficos: identificar em qual instante o corpo atinge a altura máxima usando v_y(t), obter o alcance a partir de x(t), reconhecer que v_x(t) é constante e que v_y(t) é uma reta de inclinação −g, e relacionar a inclinação de cada curva com a grandeza correspondente.</p>
       </div>
     </div>
   </details>

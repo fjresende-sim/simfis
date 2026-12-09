@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Torque de uma força</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --forca:#2e7d32;
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1320px;margin:0 auto}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+  .lateral{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+  .lateral .panel{padding:14px 16px}
+  @media (max-width:920px){
+    .layout{grid-template-columns:1fr}
+    .lateral{position:static;max-height:none;overflow:visible}
+  }
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .toggles{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);align-items:flex-start}
+  .toggles h2{font-size:.88rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .toggles label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+  .status{margin-bottom:16px;padding:10px 14px;border-radius:8px;font-size:.98rem;font-weight:500;line-height:1.5}
+  .status.ok{background:#e8f5e9;color:var(--ok)}
+  .status.rep{background:#ede7f6;color:#4a148c}
+  .status.dica{background:#e3f2fd;color:#0d47a1}
+  sub{font-size:.70em;margin-left:-1px;letter-spacing:0;vertical-align:-.28em;line-height:0}
+  details.limites summary{cursor:pointer;font-weight:600;font-size:1.02rem}
+  details.limites ul{margin:10px 0 0 20px;line-height:1.6;font-size:.95rem}
+  details.limites li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Torque de uma força</h1>
+    <p>Uma chave de boca presa a um parafuso, com um torquímetro. Aplique uma força na chave, varie a intensidade, o ponto de aplicação e o ângulo, e leia o torque no mostrador.</p>
+  </header>
+
+  <div class="layout">
+    <div class="principal">
+      <div class="panel">
+        <canvas id="cv" width="1000" height="540"></canvas>
+      </div>
+
+      <div class="status dica" id="status"></div>
+
+      <div class="panel">
+        <details class="limites">
+          <summary>O modelo e seus limites</summary>
+          <ul>
+            <li>A chave é rígida e fica parada, presa ao parafuso; o torquímetro mede o torque que ela transmite ao parafuso, calculado em relação ao eixo dele. Não há atrito, folga nem peso da chave.</li>
+            <li>A força atua sempre no plano da chave, em um ponto da linha central do cabo. Com θ entre 0° e 180°, ela tende a girar a chave sempre no mesmo sentido (anti-horário); torques no sentido horário não são tratados.</li>
+            <li>Os valores de F, r e θ são exatos, com passos de 1 N, 1 cm e 1°. O ponteiro marca o valor exato do modelo, sem ruído: a incerteza da medida vem só da resolução da escala, com menor divisão de 0,5 N·m e incerteza de leitura de ±0,25 N·m.</li>
+            <li>As setas de força têm comprimento proporcional a F, com um mínimo para forças pequenas (abaixo de cerca de 12 N). O mostrador vai até 20 N·m, que cobre o maior torque possível nos intervalos dos controles (15 N·m).</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+
+    <aside class="lateral">
+      <div class="panel">
+        <div class="controls">
+          <div class="ctrl">
+            <label><span>Intensidade da força F</span> <b id="vF">20 N</b></label>
+            <input type="range" id="F" min="0" max="50" step="1" value="20">
+          </div>
+          <div class="ctrl">
+            <label><span>Ponto de aplicação r</span> <b id="vR">0,20 m</b></label>
+            <input type="range" id="R" min="0.05" max="0.30" step="0.01" value="0.20">
+          </div>
+          <div class="ctrl">
+            <label><span>Ângulo chave–força θ</span> <b id="vT">90°</b></label>
+            <input type="range" id="T" min="0" max="180" step="1" value="90">
+          </div>
+        </div>
+        <div class="toggles">
+          <h2>Ferramentas de análise</h2>
+          <label><input type="checkbox" id="showComp"> Componentes da força</label>
+          <label><input type="checkbox" id="showLinha"> Linha de ação e braço de alavanca</label>
+          <label><input type="checkbox" id="showValor"> Mostrar o torque do modelo</label>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt  = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const zr   = (v,d) => Math.abs(v) < 0.5*Math.pow(10,-d) ? 0 : v;   // evita "-0,0"
+const fmtS = (v,d=1) => fmt(zr(v,d), d);
+const DEG  = Math.PI/180;
+
+const cv = $('cv'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+
+const PPM  = 1600;            // px por metro na cena
+const AX = 330, AY = 270;     // eixo do parafuso (px)
+const DX = 135, DY = 270, DR = 112;   // centro e raio do torquímetro (px)
+const LEN  = 0.34;            // m — comprimento da chave a partir do eixo
+const TMAX = 20;              // N·m — fundo de escala do mostrador
+const KF   = 3.5;             // px por newton (seta de força)
+const LMIN = 44;              // px — comprimento mínimo da seta, para forças pequenas
+
+let F = 20, R = 0.20, TH = 90;
+let s = 1, c = 0, tau = 0, Fpar = 0, Fperp = 0, d = 0;
+
+function recompute(){
+  F  = +$('F').value;
+  R  = +$('R').value;
+  TH = +$('T').value;
+  s = (TH % 180 === 0) ? 0 : Math.sin(TH*DEG);
+  c = (TH === 90) ? 0 : Math.cos(TH*DEG);
+  Fpar = F*c; Fperp = F*s; d = R*s;
+  tau = R*F*s;                               // τ = r·F·sen θ
+  $('vF').textContent = fmt(F,0) + ' N';
+  $('vR').textContent = fmt(R,2) + ' m';
+  $('vT').textContent = fmt(TH,0) + '°';
+  mensagem();
+  draw();
+}
+
+// ---------- texto com subíndice no canvas ----------
+function larguraRica(partes, fonte, fonteSub){
+  let larg = 0;
+  partes.forEach(p => { ctx.font = p.sub ? fonteSub : fonte; larg += ctx.measureText(p.t).width; });
+  return larg;
+}
+function textoRico(partes, px, py, alin, fonte, fonteSub){
+  const larg = larguraRica(partes, fonte, fonteSub);
+  let cx = alin === 'right' ? px - larg : (alin === 'center' ? px - larg/2 : px);
+  cx = Math.max(6, Math.min(W - 6 - larg, cx));            // mantém o rótulo dentro da cena
+  const anterior = ctx.textAlign;
+  ctx.textAlign = 'left';
+  partes.forEach(p => {
+    ctx.font = p.sub ? fonteSub : fonte;
+    ctx.fillText(p.t, cx, p.sub ? py + 3 : py);
+    cx += ctx.measureText(p.t).width;
+  });
+  ctx.textAlign = anterior;
+}
+const FT = '600 15px "Segoe UI", Arial', FS = '600 11px "Segoe UI", Arial';
+
+function grad(x0,y0,x1,y1,stops){
+  const g = ctx.createLinearGradient(x0,y0,x1,y1);
+  stops.forEach(([o,cor]) => g.addColorStop(o,cor));
+  return g;
+}
+
+// ---------- chave, parafuso e haste do torquímetro ----------
+function drawWrench(){
+  const xe = AX + LEN*PPM;
+
+  // haste que liga o parafuso ao torquímetro (passa pela abertura da chave)
+  ctx.fillStyle = grad(0, AY-10, 0, AY+10, [[0,'#b0bec5'],[.5,'#78909c'],[1,'#546e7a']]);
+  ctx.strokeStyle = '#455a64'; ctx.lineWidth = 1.5;
+  ctx.fillRect(DX+DR-6, AY-10, (AX-22)-(DX+DR-6), 20);
+  ctx.strokeRect(DX+DR-6, AY-10, (AX-22)-(DX+DR-6), 20);
+
+  // cabo
+  ctx.beginPath();
+  ctx.moveTo(AX, AY-20); ctx.lineTo(xe, AY-15);
+  ctx.arc(xe, AY, 15, -Math.PI/2, Math.PI/2);
+  ctx.lineTo(AX, AY+20); ctx.closePath();
+  ctx.fillStyle = grad(0, AY-20, 0, AY+20, [[0,'#eceff1'],[.45,'#cfd8dc'],[1,'#90a4ae']]);
+  ctx.fill(); ctx.strokeStyle = '#607d8b'; ctx.lineWidth = 2; ctx.stroke();
+
+  // cabeça em "C": círculo menos a abertura, voltada para a esquerda
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,0,W,H); ctx.rect(AX-60, AY-20.8, 60, 41.6); ctx.clip('evenodd');
+  ctx.beginPath(); ctx.arc(AX, AY, 50, 0, 2*Math.PI);
+  ctx.fillStyle = grad(AX-50, AY-50, AX+50, AY+50, [[0,'#eceff1'],[.5,'#cfd8dc'],[1,'#90a4ae']]);
+  ctx.fill(); ctx.strokeStyle = '#607d8b'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = '#455a64'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(AX-45.5, AY-20.8); ctx.lineTo(AX-12, AY-20.8);
+  ctx.moveTo(AX-45.5, AY+20.8); ctx.lineTo(AX-12, AY+20.8);
+  ctx.stroke();
+
+  // cabeça do parafuso (hexágono) no eixo
+  ctx.beginPath();
+  for(let k = 0; k < 6; k++){
+    const a = k*Math.PI/3;
+    const px = AX + 24*Math.cos(a), py = AY + 24*Math.sin(a);
+    if(k === 0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#546e7a'; ctx.fill(); ctx.strokeStyle = '#263238'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#1e2a36';
+  ctx.beginPath(); ctx.arc(AX, AY, 3.5, 0, 2*Math.PI); ctx.fill();   // o eixo, em torno do qual se calcula o torque
+
+  // régua no cabo: marcas a cada 1 cm, números a cada 5 cm, contados a partir do eixo
+  const yBaixo = x => AY + 20 - 5*(x - AX)/(xe - AX);
+  ctx.strokeStyle = '#37474f'; ctx.fillStyle = '#37474f'; ctx.textAlign = 'center';
+  for(let cm = 3; cm <= 33; cm++){
+    const x = AX + cm*PPM/100, yb = yBaixo(x), big = cm % 5 === 0;
+    ctx.lineWidth = big ? 1.6 : 1;
+    ctx.beginPath(); ctx.moveTo(x, yb); ctx.lineTo(x, yb - (big ? 12 : 7)); ctx.stroke();
+    if(big){
+      ctx.font = '600 13px "Segoe UI", Arial';
+      ctx.fillText(String(cm), x, yb + 17);
+    }
+  }
+  ctx.font = '600 12px "Segoe UI", Arial'; ctx.textAlign = 'left';
+  ctx.fillText('cm', AX + 33*PPM/100 + 12, yBaixo(AX + 33*PPM/100) + 17);
+}
+
+// ---------- torquímetro analógico ----------
+function drawDial(){
+  // caixa
+  ctx.beginPath(); ctx.arc(DX, DY, DR, 0, 2*Math.PI);
+  ctx.fillStyle = grad(DX-DR, DY-DR, DX+DR, DY+DR, [[0,'#607d8b'],[1,'#263238']]);
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(DX, DY, DR-10, 0, 2*Math.PI);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // escala: 0 a 20 N·m em 270°, de baixo à esquerda até baixo à direita, passando pelo topo
+  const ang = v => (135 + 270*v/TMAX)*DEG;
+  ctx.strokeStyle = '#1e2a36'; ctx.fillStyle = '#1e2a36';
+  for(let i = 0; i <= 40; i++){
+    const v = i*0.5, a = ang(v);
+    const dois = i % 4 === 0, um = i % 2 === 0;
+    const len = dois ? 15 : (um ? 10 : 6);
+    ctx.lineWidth = dois ? 2 : (um ? 1.4 : 1);
+    const r1 = DR - 14, r0 = r1 - len;
+    ctx.beginPath();
+    ctx.moveTo(DX + r1*Math.cos(a), DY + r1*Math.sin(a));
+    ctx.lineTo(DX + r0*Math.cos(a), DY + r0*Math.sin(a));
+    ctx.stroke();
+    if(dois){
+      ctx.font = '600 14px "Segoe UI", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const rl = r1 - 27;
+      ctx.fillText(String(v), DX + rl*Math.cos(a), DY + rl*Math.sin(a));
+    }
+  }
+  ctx.textBaseline = 'alphabetic';
+
+  // identificação
+  ctx.textAlign = 'center'; ctx.fillStyle = '#5c6b7a';
+  ctx.font = '600 11px "Segoe UI", Arial';
+  ctx.fillText('TORQUÍMETRO', DX, DY + 30);
+  ctx.fillStyle = '#1e2a36'; ctx.font = '700 15px "Segoe UI", Arial';
+  ctx.fillText('N·m', DX, DY + 50);
+  if($('showValor').checked){
+    ctx.fillStyle = '#b71c1c'; ctx.font = '700 16px "Segoe UI", Arial';
+    ctx.fillText('τ = ' + fmtS(tau,2) + ' N·m', DX, DY + 82);
+  }
+
+  // ponteiro
+  const a = ang(Math.min(tau, TMAX));
+  const cx = Math.cos(a), cy = Math.sin(a);
+  ctx.strokeStyle = '#c62828'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(DX - 18*cx, DY - 18*cy); ctx.lineTo(DX + 84*cx, DY + 84*cy);
+  ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.arc(DX, DY, 7, 0, 2*Math.PI);
+  ctx.fillStyle = '#37474f'; ctx.fill();
+}
+
+// ---------- setas ----------
+function seta(x0, y0, dx, dy, cor, larg, tracej){
+  const L = Math.hypot(dx, dy);
+  if(L < 4) return null;
+  const ang = Math.atan2(dy, dx), sz = 11;
+  ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = larg;
+  if(tracej) ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  ctx.lineTo(x0+dx - (tracej?0:sz*0.6)*Math.cos(ang), y0+dy - (tracej?0:sz*0.6)*Math.sin(ang)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x0+dx, y0+dy);
+  ctx.lineTo(x0+dx - sz*Math.cos(ang-0.42), y0+dy - sz*Math.sin(ang-0.42));
+  ctx.lineTo(x0+dx - sz*Math.cos(ang+0.42), y0+dy - sz*Math.sin(ang+0.42));
+  ctx.closePath(); ctx.fill();
+  return {x: x0+dx, y: y0+dy, ux: dx/L, uy: dy/L};
+}
+
+// ---------- cena completa ----------
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawWrench();
+
+  const Px = AX + R*PPM, Py = AY;                       // ponto de aplicação
+  const ux = c, uy = -s;                                // direção da força, no canvas (y para baixo)
+  const L  = F > 0.05 ? Math.max(F*KF, LMIN) : 0;
+
+  // ferramentas de análise (sob a seta da força), sem invadir o torquímetro
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,0,W,H); ctx.arc(DX, DY, DR+3, 0, 2*Math.PI); ctx.clip('evenodd');
+
+  if($('showLinha').checked){
+    // linha de ação
+    ctx.setLineDash([8,5]); ctx.strokeStyle = '#6a1b9a'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(Px - ux*1400, Py - uy*1400); ctx.lineTo(Px + ux*1400, Py + uy*1400); ctx.stroke();
+    ctx.setLineDash([]);
+    // braço de alavanca: da origem ao pé da perpendicular à linha de ação
+    const dpx = d*PPM;
+    if(dpx > 3){
+      const Qx = AX + dpx*s, Qy = AY + dpx*c;           // Q = r·sen θ·(sen θ, −cos θ) no referencial com y para cima
+      ctx.strokeStyle = '#6a1b9a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(AX, AY); ctx.lineTo(Qx, Qy); ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  if($('showLinha').checked){
+    const dpx = d*PPM;
+    if(dpx > 3){
+      const Qx = AX + dpx*s, Qy = AY + dpx*c;
+      // quadradinho do ângulo reto: lados ao longo do braço (de Q para a origem) e da linha de ação (de Q para P)
+      const bx = (AX-Qx)/dpx, by = (AY-Qy)/dpx;
+      const lx = ux, ly = uy;
+      const sgn = ((Px-Qx)*lx + (Py-Qy)*ly) >= 0 ? 1 : -1;      // sentido da linha de ação que leva a P
+      const q = 11, ex = lx*sgn, ey = ly*sgn;
+      ctx.strokeStyle = '#6a1b9a'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(Qx + bx*q, Qy + by*q);
+      ctx.lineTo(Qx + bx*q + ex*q, Qy + by*q + ey*q);
+      ctx.lineTo(Qx + ex*q, Qy + ey*q);
+      ctx.stroke();
+      // rótulo do braço, ao lado do segmento
+      let nx = -by, ny = bx;                                     // normal ao braço
+      if(ny > 0) { nx = -nx; ny = -ny; }                         // prefere o lado de cima
+      ctx.fillStyle = '#6a1b9a';
+      const mx = (AX+Qx)/2 + nx*16, my = (AY+Qy)/2 + ny*16;
+      textoRico([{t:'d'}], mx, my + 4, 'center', 'italic 700 18px "Cambria Math", Georgia, serif', FS);
+    }
+  }
+
+  // arco do ângulo θ, entre a chave (para a direita) e a força
+  if(TH > 0){
+    ctx.strokeStyle = '#1e2a36'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(Px, Py, 40, -TH*DEG, 0, false); ctx.stroke();
+    const am = -TH*DEG/2;
+    ctx.fillStyle = '#1e2a36';
+    textoRico([{t:'θ'}], Px + 58*Math.cos(am) - 5, Py + 58*Math.sin(am) + 5, 'left', 'italic 600 17px "Cambria Math", Georgia, serif', FS);
+  }
+
+  // componentes da força no ponto de aplicação
+  if($('showComp').checked && L > 0){
+    const Fx = Fpar*KF*(L/(F*KF)), Fy = Fperp*KF*(L/(F*KF));      // mesma escala da seta principal
+    const tipX = Px + ux*L, tipY = Py + uy*L;
+    ctx.save();
+    ctx.setLineDash([2,4]); ctx.strokeStyle = 'rgba(30,42,54,.55)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(tipX, Py); ctx.moveTo(tipX, tipY); ctx.lineTo(Px, tipY); ctx.stroke();
+    ctx.restore();
+    const tPar  = seta(Px, Py, ux*L, 0, '#8d6e63', 3, true);
+    const tPerp = seta(Px, Py, 0, uy*L, '#00838f', 3, true);
+    if(tPar){
+      ctx.fillStyle = '#6d4c41';
+      const al = ux > 0 ? 'left' : 'right';
+      textoRico([{t:'F'},{t:'\u2225',sub:true}],
+                tPar.x + (ux > 0 ? 10 : -10), Py - 10, al, FT, FS);
+    }
+    if(tPerp){
+      ctx.fillStyle = '#00838f';
+      const esq = ux >= 0;
+      textoRico([{t:'F'},{t:'\u22A5',sub:true}],
+                Px + (esq ? -10 : 10), tPerp.y + 6, esq ? 'right' : 'left', FT, FS);
+    }
+  }
+
+  // força aplicada
+  if(L > 0){
+    const tip = seta(Px, Py, ux*L, uy*L, '#2e7d32', 4.2);
+    if(tip){
+      ctx.fillStyle = '#2e7d32';
+      const px = tip.x + tip.ux*10, py = tip.y + tip.uy*10 + (tip.uy < -0.3 ? -4 : 5) - (Math.abs(tip.uy) < 0.25 ? 28 : 0);
+      const al = tip.ux > 0.35 ? 'left' : (tip.ux < -0.35 ? 'right' : 'center');
+      textoRico([{t:'F = ' + fmt(F,0) + ' N'}], px, py, al, '700 16px "Segoe UI", Arial', FS);
+    }
+  }
+
+  // ponto de aplicação
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1e2a36'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(Px, Py, 6.5, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+
+  drawDial();
+  drawLegenda();
+}
+
+// valores das ferramentas de análise, em um quadro no canto superior esquerdo
+function drawLegenda(){
+  const linhas = [];
+  if($('showComp').checked){
+    linhas.push({cor:'#6d4c41', partes:[{t:'F'},{t:'\u2225',sub:true},{t:' = ' + fmtS(Math.abs(Fpar),1) + ' N'}]});
+    linhas.push({cor:'#00838f', partes:[{t:'F'},{t:'\u22A5',sub:true},{t:' = ' + fmtS(Fperp,1) + ' N'}]});
+  }
+  if($('showLinha').checked) linhas.push({cor:'#6a1b9a', partes:[{t:'d = ' + fmtS(d,2) + ' m'}]});
+  if(!linhas.length) return;
+  const x0 = 14, y0 = 14, h = 14 + linhas.length*24;
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.strokeStyle = '#dde4ea'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.rect(x0, y0, 150, h); ctx.fill(); ctx.stroke();
+  linhas.forEach((ln, i) => {
+    ctx.fillStyle = ln.cor;
+    textoRico(ln.partes, x0 + 12, y0 + 27 + i*24, 'left', '700 16px "Segoe UI", Arial', '700 12px "Segoe UI", Arial');
+  });
+}
+
+// ---------- mensagem ----------
+function mensagem(){
+  const st = $('status');
+  const ajuda = $('showComp').checked || $('showLinha').checked;
+  const base = 'Força de ' + fmt(F,0) + ' N aplicada a ' + fmt(R,2) + ' m do eixo, formando ' + fmt(TH,0) + '° com a chave: ela tende a girar a chave no sentido anti-horário. Leia o torque no mostrador.';
+  if(F === 0){
+    st.className = 'status rep';
+    st.innerHTML = '○ Sem força aplicada, o ponteiro fica em zero.';
+  } else if(s === 0){
+    st.className = 'status rep';
+    st.innerHTML = ajuda
+      ? '○ A força tem a direção da chave: ela é toda paralela ao cabo (F<sub>⊥</sub> = 0) e a sua linha de ação passa pelo eixo (d = 0). O torque é nulo, mesmo com F = ' + fmt(F,0) + ' N.'
+      : '○ O ponteiro está em zero, mesmo com F = ' + fmt(F,0) + ' N. O que essa direção da força tem de especial? Experimente ligar as ferramentas de análise.';
+  } else {
+    st.className = 'status dica';
+    st.innerHTML = base;
+  }
+}
+
+['F','R','T'].forEach(id => $(id).addEventListener('input', recompute));
+['showComp','showLinha','showValor'].forEach(id => $(id).addEventListener('change', recompute));
+recompute();
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deslizar ou Tombar — Materiais Didáticos</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea; --mec:#e65100; --azul:#1565c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:18px}
+  .crumbs{font-size:.92rem;margin-bottom:10px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--mec);text-decoration:underline}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:.98rem;margin-top:4px}
+  header .abrir{display:inline-block;margin-top:12px;font-size:.95rem;font-weight:600;
+    color:var(--mec);text-decoration:none;border:1px solid var(--mec);
+    border-radius:7px;padding:7px 16px;background:#fff7f2}
+  header .abrir:hover{background:#ffefe4}
+
+  details.topico{background:var(--paper);border:1px solid var(--line);
+    border-left:4px solid var(--mec);border-radius:10px;margin-bottom:14px}
+  details.topico summary{
+    cursor:pointer;padding:16px 20px;font-size:1.12rem;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:12px;user-select:none;
+  }
+  details.topico summary::-webkit-details-marker{display:none}
+  details.topico summary::before{content:'▸';color:var(--mec);font-size:1rem;
+    transition:transform .15s ease}
+  details.topico[open] summary::before{transform:rotate(90deg)}
+  details.topico summary:hover{background:#fff7f2;border-radius:10px}
+  details.topico .conteudo{padding:2px 24px 20px}
+  .conteudo p{color:var(--ink);line-height:1.65;margin-bottom:10px}
+  .conteudo p.obs{color:var(--muted);font-size:.95rem}
+  .conteudo .eqp{font-family:"Cambria Math",Georgia,serif;font-size:1.05rem;
+    text-align:center;color:var(--ink);margin:10px 0 12px;line-height:1.8}
+  .conteudo table.tab{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:.94rem}
+  .conteudo table.tab th{text-align:left;font-weight:600;color:var(--ink);
+    border-bottom:2px solid var(--mec);padding:6px 8px}
+  .conteudo table.tab td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--ink)}
+  .conteudo table.tab td:last-child{color:var(--muted);font-size:.92rem}
+  .conteudo h4{font-size:1.0rem;font-weight:600;margin:14px 0 6px}
+
+  .atv{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:12px}
+  .atv h3{font-size:1.0rem;font-weight:600;margin-bottom:6px}
+  .atv p{font-size:.96rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+  .atv p:last-child{margin-bottom:0}
+  .atv a{color:var(--azul);font-weight:600;text-decoration:none}
+  .atv a:hover{text-decoration:underline}
+  .atv .tag{display:inline-block;font-size:.8rem;font-weight:600;color:var(--azul);
+    background:#eef4fb;border-radius:5px;padding:2px 8px;margin-bottom:8px}
+  footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.9rem;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    details.topico summary::before{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumbs"><a href="index.html">← Voltar ao catálogo SimFis</a></div>
+    <h1>Deslizar ou tombar — Materiais didáticos</h1>
+    <p class="sub">Clique em um tópico para abrir a descrição da simulação, as atividades exploratórias e as estratégias de uso em resolução de problemas.</p>
+    <a class="abrir" href="deslizar_ou_tombar.html">Abrir simulação →</a>
+  </header>
+
+  <details class="topico">
+    <summary>Descrição da simulação</summary>
+    <div class="conteudo">
+      <h4>O que a simulação apresenta</h4>
+      <p>Um bloco alto, retangular e homogêneo, sobre uma superfície horizontal, que pode deslizar ou tombar. Sua altura é fixa, h = 1,74 m, e o estudante controla a massa m (10 a 80 kg) e a largura w (0,30 a 1,00 m), que é a distância entre os apoios. O centro de massa está no centro do bloco e é marcado com um "+". Há dois cenários, escolhidos no painel lateral.</p>
+      <p><b>Cenário 1, bloco puxado por uma força T.</b> A força é horizontal e aplicada em um ponto da face da frente, marcado em verde, à altura y acima do chão, também controlada pelo estudante. O bloco pode estar sobre duas rodas, nos cantos da base, que rolam sem atrito e mantêm a base a 11 cm do chão, ou ter a base apoiada no chão, com atrito: a caixa "Base com atrito (sem rodas)" troca uma situação pela outra, e então aparecem os coeficientes μ<sub>e</sub> e μ<sub>c</sub>. A força T é uma variável viva, marcada com ●: pode ser alterada durante a execução, como na simulação de Leis de Newton.</p>
+      <p><b>Cenário 2, superfície acelerada.</b> O bloco está sobre uma plataforma, como um carrinho de 4,4 m com duas rodas, que acelera para a frente com a aceleração a<sub>s</sub> (de 0 a 10 m/s²), também viva. A base do bloco sempre tem atrito com a plataforma. A cena acompanha a plataforma, e a estrada, por baixo dela, mostra o deslocamento em relação ao solo. O bloco pode deslizar para trás em relação à plataforma, e se o seu centro de massa passar da borda ele sai dela, e a simulação para.</p>
+      <p>O mapa de regimes mostra, com cores, o que acontece para cada combinação de duas grandezas: no cenário 1, a altura de aplicação e a força; no cenário 2, a largura do bloco e a aceleração da plataforma. Ele vale para a força, ou a aceleração, crescendo devagar a partir de zero, e um ponto indica o estado atual. As caixas de resultado trazem os limiares calculados. O diagrama de forças fica oculto por padrão: ao ligá-lo, aparecem P, no centro de massa, a força de tração, o atrito, na base, e a normal, desenhada no ponto em que ela age. Sobre rodas, a normal é dividida entre a roda da frente (N<sub>d</sub>) e a de trás (N<sub>t</sub>). Dois eixos x e y completam o diagrama.</p>
+      <p>Quando as condições de tombamento são atingidas, o bloco gira em torno do apoio que fica no chão, e a rotação é animada até ele ficar deitado. Se a força diminuir antes de o centro de massa passar pela vertical do apoio, o bloco volta a se apoiar.</p>
+
+      <h4>Modelo físico</h4>
+      <p>A componente horizontal da segunda lei dá a aceleração do bloco, m·a = T − f, com f = 0 sobre rodas e, com atrito, f ≤ μ<sub>e</sub>·m·g em repouso e f = μ<sub>c</sub>·m·g em movimento. A componente vertical dá N = m·g enquanto o bloco não gira. O que decide se ele tomba é onde a normal age. Tomando torques em torno do centro de massa, com x<sub>N</sub> positivo para a frente,</p>
+      <p class="eqp">x<sub>N</sub> · m·g = T (y − h/2) + f · h/2</p>
+      <p>A normal só pode agir entre os apoios, isto é, |x<sub>N</sub>| ≤ w/2. Se a equação exigir mais do que isso, o bloco tomba: para a frente, em torno do apoio da frente, se x<sub>N</sub> ≥ w/2, e para trás, em torno do apoio de trás, se x<sub>N</sub> ≤ −w/2.</p>
+      <p><b>Sobre rodas (f = 0).</b> x<sub>N</sub> = T (y − h/2)/(m·g), e o bloco acelera com a = T/m sem tombar se y estiver no intervalo</p>
+      <p class="eqp">h/2 − m·g·w/(2T) ≤ y ≤ h/2 + m·g·w/(2T)</p>
+      <p>Esse intervalo é centrado na altura do centro de massa e tem largura m·g·w/T, que diminui quando T aumenta. Acima dele o bloco tomba para a frente, e abaixo dele, para trás. Sobre duas rodas, a normal se divide em N<sub>d</sub> = m·g (½ + x<sub>N</sub>/w) e N<sub>t</sub> = m·g (½ − x<sub>N</sub>/w); o bloco tomba quando a normal de uma das rodas chega a zero. Essa roda sai do chão, e o bloco gira em torno da outra.</p>
+      <p><b>Com atrito, partindo do repouso.</b> Enquanto o bloco está parado, f = T, e x<sub>N</sub> = T·y/(m·g). Ele desliza se T &gt; μ<sub>e</sub>·m·g e tomba para a frente se T·y &gt; m·g·w/2, que é o equilíbrio de torques em torno da aresta da frente. Igualando os dois limiares, surge a altura crítica</p>
+      <p class="eqp">y<sub>c</sub> = w / (2 μ<sub>e</sub>)</p>
+      <p>Abaixo dela, o bloco desliza antes de tombar, e acima, tomba antes de deslizar. Como h é fixa, a altura crítica só está dentro do bloco se y<sub>c</sub> &lt; h; caso contrário, o bloco sempre começa deslizando. Depois de começar a deslizar, o atrito cai para μ<sub>c</sub>·m·g, e x<sub>N</sub> = [T (2y − h) + μ<sub>c</sub>·m·g·h]/(2 m·g): um bloco que desliza ainda pode tombar, para a frente ou para trás, se T for grande o bastante.</p>
+      <p><b>Cenário 2.</b> No referencial da plataforma, age sobre o bloco uma força de inércia −m·a<sub>s</sub> no centro de massa, e o atrito estático o acelera com a<sub>s</sub>, com valor m·a<sub>s</sub>. A normal se desloca para trás, x<sub>N</sub> = −h·a<sub>s</sub>/(2g). O bloco desliza para trás se a<sub>s</sub> &gt; μ<sub>e</sub>·g e tomba para trás se a<sub>s</sub> ≥ g·w/h. O resultado depende de comparar μ<sub>e</sub> com w/h, e não da massa: se μ<sub>e</sub> &gt; w/h, o bloco tomba antes de deslizar; se μ<sub>e</sub> &lt; w/h, ele só desliza, pois depois de deslizar o atrito cai para μ<sub>c</sub> ≤ μ<sub>e</sub> &lt; w/h, e a normal não chega ao apoio.</p>
+      <p><b>A rotação.</b> Depois que o tombamento começa, a simulação integra a rotação do bloco em torno do apoio que fica no chão. Sobre rodas, esse apoio desliza sem atrito enquanto o bloco acelera; com atrito, ele fica preso se o atrito estático bastar e escorrega com atrito cinético se não bastar. Se o bloco voltar a se apoiar, a translação é retomada. O bloco só cai de vez se passar do ponto sem volta, em que o centro de massa fica sobre a vertical do apoio, isto é, tg φ = w/h, quando o bloco está parado; se ele já estiver girando, esse ponto vem antes.</p>
+      <p>A simulação não impõe os limiares calculados: ela integra as equações de movimento e começa a rotação quando a normal, calculada pelo equilíbrio de torques, chega ao apoio. Os limiares acima são o que o estudante deve descobrir, e depois verificar.</p>
+
+      <h4>Parâmetros da simulação</h4>
+      <table class="tab">
+        <tr><th>Grandeza</th><th>Faixa / valor</th><th>Observação</th></tr>
+        <tr><td>Altura do bloco, h</td><td>1,74 m</td><td>fixa, a do armário do problema que inspira a simulação</td></tr>
+        <tr><td>Massa do bloco, m</td><td>10 a 80 kg (passo 1 kg)</td><td>reinicia a simulação</td></tr>
+        <tr><td>Largura do bloco, w</td><td>0,30 a 1,00 m (passo 0,01 m)</td><td>distância entre os apoios; reinicia a simulação</td></tr>
+        <tr><td>Altura de aplicação de T, y</td><td>0,11 a 1,74 m sobre rodas; 0 a 1,74 m com atrito (passo 0,01 m)</td><td>só no cenário 1; o vão sob a base, sobre rodas, é de 11 cm</td></tr>
+        <tr><td>Força de tração, T</td><td>0 a 500 N (passo 1 N)</td><td>só no cenário 1; pode ser alterada durante a execução</td></tr>
+        <tr><td>Aceleração da superfície, a<sub>s</sub></td><td>0 a 10 m/s² (passo 0,1 m/s²)</td><td>só no cenário 2; pode ser alterada durante a execução</td></tr>
+        <tr><td>Coef. de atrito estático, μ<sub>e</sub></td><td>0 a 1 (passo 0,01)</td><td>só com atrito; sempre no cenário 2</td></tr>
+        <tr><td>Coef. de atrito cinético, μ<sub>c</sub></td><td>0 a μ<sub>e</sub> (passo 0,01)</td><td>o modelo exige μ<sub>c</sub> ≤ μ<sub>e</sub></td></tr>
+        <tr><td>Plataforma</td><td>4,4 m, com duas rodas</td><td>só no cenário 2</td></tr>
+        <tr><td>Aceleração da gravidade, g</td><td>9,8 m/s²</td><td>valor adotado em todo o SimFis</td></tr>
+      </table>
+      <p class="obs">Os valores iniciais reproduzem o problema de um armário de 45 kg, sobre rodas, acelerado por uma força de 310 N: largura 0,68 m (a distância entre as rodas) e y = 0,87 m, a altura do centro de massa. Com eles, a simulação dá as alturas 38,6 cm e 135,4 cm como limites para as rodas não perderem o contato com o chão, e a aceleração de 6,89 m/s².</p>
+
+      <h4>Hipóteses e limitações</h4>
+      <p class="obs">O bloco é retangular e homogêneo, com o centro de massa no centro geométrico. As rodas têm massa e dimensões desprezíveis e rolam sem atrito; a base com atrito segue o modelo clássico, com coeficientes constantes e μ<sub>c</sub> ≤ μ<sub>e</sub>. A força T é horizontal e sempre aplicada na face da frente. No cenário 2, o movimento é calculado no referencial da plataforma, e a velocidade e a aceleração mostradas são as do bloco em relação ao solo. Durante o tombamento, o bloco gira em torno de um único apoio, e o impacto com o chão não é simulado: o movimento termina com o bloco deitado. Se a força for tão grande que a normal no apoio se anule, isto é, se o bloco tombar tão depressa que o apoio saia do chão, o modelo de rotação deixa de valer; a simulação avisa, indica o sentido do tombamento e mostra o bloco já deitado. O mapa de regimes vale para a força ou a aceleração crescendo devagar a partir de zero. Não há resistência do ar.</p>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Atividades exploratórias</summary>
+    <div class="conteudo">
+      <p>Atividades para explorar a simulação sem um roteiro fechado. Em cada uma, o estudante primeiro prevê o que vai acontecer, depois explora e registra o que observa e, por fim, explica o resultado com o modelo físico. Sugere-se começar com o diagrama de forças desligado e ligá-lo só na hora de explicar. As caixas de resultado trazem os limiares calculados e, para que a atividade seja uma descoberta, o estudante as consulta só depois de medir.</p>
+      <div class="atv">
+        <span class="tag">Atividade 1</span>
+        <h3>Onde empurrar o armário?</h3>
+        <p>Com os valores iniciais (45 kg, w = 0,68 m, T = 310 N, sobre rodas), prever: se a força for aplicada mais perto do chão, ou mais perto do topo, o armário se comporta da mesma forma? Em seguida, para y de 0,20 m a 1,70 m, em passos de 0,10 m, reiniciar, iniciar e registrar, para cada altura, se o armário acelera com as rodas no chão, tomba para a frente ou tomba para trás, e o valor da aceleração quando ele não tomba. Refinar y em torno das duas transições, com passos de 0,01 m, até obter as alturas mínima e máxima, e depois compará-las com as das caixas de resultado.</p>
+        <p>Explicar: por que a aceleração, quando não há tombamento, não depende de y? Por que o intervalo em que o armário não tomba é centrado na altura do centro de massa? Ligar o diagrama de forças e observar N<sub>d</sub> e N<sub>t</sub> para y = 0,87 m, 1,25 m e logo acima da altura máxima. O que acontece com a soma N<sub>d</sub> + N<sub>t</sub>, e com a roda de trás quando o bloco vai tombar para a frente?</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Atividade 2</span>
+        <h3>O intervalo seguro e a força</h3>
+        <p>Prever: se a força aumentar, o intervalo de alturas em que o armário não tomba aumenta, diminui ou não muda? Medir, para T = 200, 250, 310, 400 e 500 N, as alturas mínima e máxima em que o armário não tomba, por tentativas com a força viva ou reiniciando a cada valor. Montar uma tabela com as colunas "Força de tração, T (N)", "Altura mínima, y<sub>mín</sub> (m)", "Altura máxima, y<sub>máx</sub> (m)" e "Intervalo seguro, Δy (m)". Construir os gráficos Δy × T e Δy × 1/T e descobrir qual deles é uma reta.</p>
+        <p>Explorar: com T = 150 N, existe alguma altura de aplicação em que o armário tomba? A partir de que valor de T passa a existir? Verificar a resposta com a equação da largura do intervalo, m·g·w/T, e com a altura h do bloco.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Atividade 3</span>
+        <h3>Largura e massa: o que protege contra o tombamento?</h3>
+        <p>Com T = 310 N e o armário sobre rodas, prever o efeito de uma largura maior, de uma massa maior e de uma massa menor sobre a altura máxima em que a força pode ser aplicada. Conferir com w = 0,40 m, 0,68 m e 1,00 m, e com m = 20 kg, 45 kg e 80 kg, um parâmetro de cada vez. Em cada caso, anotar também a aceleração do bloco quando ele não tomba.</p>
+        <p>Explicar: o que aumenta a margem contra o tombamento, e a que custo? Por que uma massa maior melhora a estabilidade, mas reduz a aceleração? Um pedestal mais largo e um bloco mais baixo protegeriam do mesmo jeito? Qual é o papel da razão w/h?</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Atividade 4</span>
+        <h3>Com atrito: desliza ou tomba?</h3>
+        <p>Ligar "Base com atrito", com μ<sub>e</sub> = 0,50, μ<sub>c</sub> = 0,40, m = 45 kg e w = 0,68 m. Prever: se a força for aplicada bem perto do chão, e bem perto do topo, o bloco desliza ou tomba? Depois, para y = 0,30; 0,60; 0,90; 1,20 e 1,60 m, reiniciar, iniciar e aumentar T devagar, a partir de zero, com o controle vivo, registrando o que acontece primeiro e o valor de T nesse momento. Comparar com o mapa de regimes e procurar a altura em que o comportamento muda, que é a altura crítica.</p>
+        <p>Variar um parâmetro por vez e repetir: μ<sub>e</sub> = 0,30 e 0,80; w = 0,40 m e 1,00 m; m = 20 kg e 80 kg. A altura crítica mudou? Em que casos o bloco sempre começa deslizando, mesmo com a força aplicada no topo? Por exemplo, tente w = 1,00 m e μ<sub>e</sub> = 0,20. E, depois que ele começa a deslizar, aumentar T ainda pode fazê-lo tombar? Procure uma altura em que isso aconteça. Explicar, com o equilíbrio de torques, por que a massa não influencia a altura crítica, embora ela mude os valores de T em que os eventos ocorrem.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Atividade 5</span>
+        <h3>O tombamento para trás</h3>
+        <p>Sobre rodas, com m = 45 kg, w = 0,68 m e T = 310 N, aplicar a força bem perto do chão, em y = 0,35 m, e prever o que acontece. O bloco vai tombar? Para que lado? Iniciar e observar a animação. Ligar o diagrama de forças antes de iniciar e comparar N<sub>d</sub> e N<sub>t</sub> com o caso em que y é maior que h/2. Em qual roda a normal chega a zero?</p>
+        <p>Explorar: existe alguma altura em que o bloco não tomba para nenhum dos lados, por maior que seja T? Repetir com y menor, até o mínimo do controle, e com y maior, até o topo do bloco, e observar o que a simulação mostra quando o tombamento é muito violento. Com atrito ligado, em que situação um bloco puxado pela base ainda tomba para trás? Explicar por que a inércia, e não o peso, é o que faz o bloco tombar para trás.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Atividade 6</span>
+        <h3>A plataforma acelerada: μ<sub>e</sub> contra w/h</h3>
+        <p>No cenário 2, prever: se a aceleração da plataforma aumentar devagar, o bloco vai deslizar ou tombar? Testar, com a massa fixa, para larguras w = 0,30; 0,50; 0,70 e 1,00 m e coeficientes μ<sub>e</sub> = 0,30; 0,50 e 0,70: iniciar e aumentar a<sub>s</sub> devagar, a partir de zero, com o controle vivo. Registrar, em uma tabela com as colunas "Largura, w (m)", "Coeficiente de atrito estático, μ<sub>e</sub>", "Razão, w/h", "Evento (desliza ou tomba)" e "Aceleração do evento, a<sub>s</sub> (m/s²)", o que ocorre primeiro e com qual aceleração.</p>
+        <p>Procurar uma regra que separe os casos em que o bloco desliza dos casos em que ele tomba, e compará-la com a posição do ponto no mapa de regimes. Em seguida, repetir alguns casos com massas de 10 kg e 80 kg: a regra muda? Explicar por que, no cenário 2, o resultado depende só de μ<sub>e</sub> e de w/h, e por que um bloco que já deslizou nunca tomba quando μ<sub>e</sub> &lt; w/h. O que acontece com o bloco que desliza, depois de algum tempo?</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Atividade 7</span>
+        <h3>O ponto sem volta</h3>
+        <p>Sobre rodas, com os valores iniciais e y = 1,36 m, logo acima da altura máxima, iniciar a simulação e pausá-la com o bloco já inclinado. Zerar T e continuar. O bloco volta a se apoiar ou cai? Repetir, pausando com o bloco cada vez mais inclinado, e procurar, por tentativas, a inclinação a partir da qual ele cai mesmo sem força. Comparar com o ângulo em que o centro de massa fica sobre a vertical do apoio, φ = arctg (w/h) = 21,3°.</p>
+        <p>Explicar: por que, na simulação, o bloco cai com uma inclinação menor que 21,3°? Que papel tem a velocidade de rotação que o bloco já tem no momento em que a força é retirada? Com y muito perto da altura máxima, o tombamento começa devagar e leva mais tempo. Por quê?</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="topico">
+    <summary>Estratégias para resolução de problemas</summary>
+    <div class="conteudo">
+      <div class="atv">
+        <span class="tag">Estratégia 1</span>
+        <h3>Listar o que pode acontecer e ver qual ocorre primeiro</h3>
+        <p>Um bloco alto pode acelerar sem mudar de forma de movimento, deslizar, tombar para a frente ou tombar para trás. Em vez de supor um deles, o estudante escreve a condição de cada evento: T &gt; μ<sub>e</sub>·m·g para deslizar, e |x<sub>N</sub>| ≥ w/2 para tombar, para a frente ou para trás. O evento que ocorre primeiro, quando a força cresce a partir de zero, é o que define o comportamento. Pedir que os estudantes façam essa lista, e prevejam o resultado, antes de usar a simulação.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 2</span>
+        <h3>Onde age a normal? O equilíbrio de torques</h3>
+        <p>A normal é a única força cuja posição é incógnita. Tomando torques em torno do centro de massa, e não em torno da aresta, o peso e a normal só aparecem com a incógnita x<sub>N</sub>, e o critério de tombamento é simples: a solução não pode sair do apoio, |x<sub>N</sub>| ≤ w/2. Quando a solução exige x<sub>N</sub> maior que w/2, isso não quer dizer que a normal está fora do bloco, e sim que o bloco já está tombando. No diagrama de forças da simulação, nesse caso a normal é desenhada no apoio.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 3</span>
+        <h3>O centro de massa como referência</h3>
+        <p>Sobre rodas, sem atrito, o sinal de y − h/2 diz para onde o bloco tombaria: acima do centro de massa, para a frente, e abaixo dele, para trás. Quando a força passa pelo centro de massa, y = h/2, o bloco nunca tomba, por maior que seja T. O intervalo de alturas seguro é simétrico em torno de h/2, e o seu tamanho depende de T e de w. No cenário 2, a força de inércia age justamente no centro de massa, e o torque que tomba o bloco vem só do atrito na base.</p>
+      </div>
+      <div class="atv">
+        <span class="tag">Estratégia 4</span>
+        <h3>Conferir casos extremos</h3>
+        <p>Antes de aceitar um resultado, testar os extremos: T muito pequeno, em que o intervalo de alturas seguro cobre todo o bloco; força aplicada no centro de massa; largura muito grande, em que o bloco nunca tomba, e muito pequena, em que tomba com qualquer força. Comparar as previsões com o mapa de regimes da simulação e, se alguma delas falhar, rever a condição de tombamento usada.</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Material didático de uso livre para fins educacionais — SimFis, Grupo de Pesquisa
+    Espaços e Recursos Alternativos de Ensino e Aprendizagem (CNPq), Departamento de
+    Física e Química, ICEI, PUC Minas.
+  </footer>
+</div>
+</body>
+</html>

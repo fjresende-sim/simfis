@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análise de colisões inelásticas</title>
+<style>
+  :root{
+    --bg:#fafbfc; --paper:#ffffff; --ink:#1e2a36; --muted:#5c6b7a;
+    --line:#dde4ea;
+    --azul:#1565c0; --laranja:#e65100; --modelo:#2e7d32;
+    --warn:#b71c1c; --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px; font-size:17px;
+  }
+  .wrap{max-width:1050px;margin:0 auto}
+  header{margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:600;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.98rem;margin-top:4px;line-height:1.5}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .panel h2{font-size:1.05rem;font-weight:600;margin-bottom:10px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .playbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  button, .btnfile{
+    font:inherit;font-size:.95rem;font-weight:600;padding:8px 20px;
+    border:1px solid #1565c0;background:#eef4fb;color:#1565c0;
+    border-radius:7px;cursor:pointer;display:inline-block;
+  }
+  button:hover, .btnfile:hover{background:#e0ecf9}
+  button.sec, .btnfile{font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  button.sec:hover, .btnfile:hover{background:#eef1f4}
+  button.rec{border-color:#b71c1c;color:#b71c1c;background:#fdecec}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btnfile input{display:none}
+  .btnfile:focus-within{outline:3px solid #1565c0;outline-offset:2px}
+  .status{margin-left:auto;font-size:.95rem;color:var(--muted)}
+  .status.vivo{color:#b71c1c;font-weight:600}
+  .status.erro{color:var(--warn)}
+  .nivel{height:8px;border-radius:4px;background:#eef1f4;position:relative;overflow:hidden;margin-bottom:12px}
+  .nivel i{position:absolute;left:0;top:0;bottom:0;width:0;background:#1565c0}
+  .nivel b{position:absolute;top:0;bottom:0;width:2px;background:#b71c1c}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 26px;margin-top:12px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+  .ctrl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .ctrl small{display:block;font-size:.84rem;color:var(--muted);line-height:1.4;margin-top:2px}
+  input[type=range]{width:100%;accent-color:#1565c0;height:26px}
+  .dupla{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+  @media (max-width:760px){ .dupla{grid-template-columns:minmax(0,1fr)} body{padding:12px} }
+  .tbl{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:.93rem}
+  th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+  th{font-weight:600;color:var(--muted);font-size:.85rem;vertical-align:bottom}
+  td.esq,th.esq{text-align:left}
+  .vazio{color:var(--muted);font-size:.93rem;padding:10px 0}
+  .h0{font-size:.93rem;color:var(--muted);margin-top:8px}
+  tr.suspeito td{color:#b71c1c;font-weight:600}
+  .registrar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .registrar input{flex:1;min-width:160px;font:inherit;font-size:.95rem;padding:7px 10px;border:1px solid var(--line);border-radius:7px;color:var(--ink)}
+  .toggles{display:flex;gap:18px 26px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center;justify-content:space-between}
+  .toggles select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .speedrow{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+  .acoes{display:flex;gap:10px;flex-wrap:wrap}
+  .serie-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  td .rm{font-size:.8rem;padding:2px 10px;font-weight:500;border-color:var(--line);color:var(--muted);background:#f6f8fa}
+  .manual{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .manual .cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0}
+  @media (max-width:560px){ .manual .cells{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .manual label{font-size:.82rem;color:var(--muted);display:grid;gap:2px}
+  .manual input{font:inherit;font-size:.92rem;padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:100%}
+  details.limites summary{cursor:pointer;font-weight:600;font-size:1.05rem}
+  details.limites ul{margin:10px 0 0 20px;line-height:1.6;font-size:.95rem}
+  details.limites p{margin-top:10px;font-size:.95rem;line-height:1.55;color:var(--muted)}
+  .aviso{font-size:.88rem;color:var(--muted);margin-top:8px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Análise de colisões inelásticas</h1>
+    <p>Uma esfera solta sobre uma superfície rígida perde parte da energia a cada colisão. O microfone do celular registra o instante de cada impacto, e o intervalo entre dois impactos dá a altura do ressalto. Compare a altura de ressalto com a altura de queda e escolha um modelo.</p>
+  </header>
+
+  <!-- 1. captura -->
+  <div class="panel">
+    <div class="playbar">
+      <button id="btnMic">● Ouvir pelo microfone</button>
+      <label class="btnfile">Enviar gravação<input type="file" id="arquivo" accept="audio/*,video/*"></label>
+      <button class="sec" id="btnDescartar" disabled>↺ Descartar dados</button>
+      <span class="status" id="status">Pronto para registrar.</span>
+    </div>
+    <div class="nivel" aria-hidden="true"><i id="nivel"></i><b id="marcaLimiar"></b></div>
+    <canvas id="cvSom" width="1000" height="220" aria-label="Som registrado, com o limiar e os impactos detectados"></canvas>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="limiar">Limiar <b id="vLimiar"></b></label>
+        <input type="range" id="limiar" min="0.01" max="1" step="0.01" value="0.10">
+        <small>Aumente se o ruído da sala marcar impactos falsos; diminua se algum impacto ficar de fora.</small>
+      </div>
+      <div class="ctrl">
+        <label for="intervalo">Intervalo mínimo <b id="vIntervalo"></b></label>
+        <input type="range" id="intervalo" min="0.02" max="0.40" step="0.01" value="0.10">
+        <small>Tempo de espera após um impacto, para que o eco não seja contado como novo impacto.</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. impactos -->
+  <div class="panel">
+    <h2>Impactos do lançamento</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Impacto, n</th><th>Intervalo, Δtₙ (s)</th><th>Altura de ressalto, hₙ (cm)</th><th>Energia retida, hₙ/hₙ₋₁ (%)</th></tr></thead>
+        <tbody id="tbImpactos"></tbody>
+      </table>
+    </div>
+    <p class="h0" id="h0"></p>
+    <div class="registrar">
+      <input id="nome" placeholder="Nome da esfera (ex.: bola de golfe sobre a mesa)" aria-label="Nome da esfera">
+      <button id="btnRegistrar" disabled>Registrar dados</button>
+    </div>
+  </div>
+
+  <!-- 3. gráfico e modelo -->
+  <div class="panel">
+    <canvas id="cvH" width="1000" height="460" aria-label="Altura de ressalto em função da altura de queda"></canvas>
+    <div class="toggles">
+      <div class="speedrow">
+        <label for="modelo">Modelo</label>
+        <select id="modelo">
+          <option value="nenhum" selected>nenhum (só as medidas)</option>
+          <option value="prop">proporcional — hₙ = a·hₙ₋₁</option>
+          <option value="afim">afim — hₙ = a·hₙ₋₁ + b</option>
+        </select>
+      </div>
+      <div class="acoes">
+        <button class="sec" id="btnManual">Digitar alturas</button>
+        <button class="sec" id="btnExemplo">Carregar exemplo</button>
+        <button class="sec" id="btnCSV">⬇ Baixar dados (CSV)</button>
+        <button class="sec" id="btnReiniciar">↺ Reiniciar tudo</button>
+      </div>
+    </div>
+    <div class="manual" id="manual" hidden>
+      <div class="ctrl"><label>Alturas medidas, em centímetros (por exemplo, as do phyphox)</label></div>
+      <div class="cells" id="cellsManual"></div>
+      <div class="registrar" style="margin-top:4px">
+        <input id="nomeManual" placeholder="Nome da esfera" aria-label="Nome da esfera (dados digitados)">
+        <button id="btnAddManual">Registrar</button>
+      </div>
+    </div>
+    <div class="tbl" style="margin-top:14px">
+      <table>
+        <thead id="thSeries"></thead>
+        <tbody id="tbSeries"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. modelo e limites -->
+  <div class="panel">
+    <details class="limites">
+      <summary>O modelo e seus limites</summary>
+      <ul>
+        <li>O aplicativo mede apenas os <b>instantes dos impactos</b>. As alturas são calculadas supondo queda livre sem resistência do ar, com subida e descida de mesma duração: hₙ = g·Δtₙ²/8, com g = 9,81 m/s².</li>
+        <li>A altura de largada h₀ não é medida: é estimada supondo que a 1ª colisão conserva a mesma fração de energia que a 2ª, h₀ = h₁²/h₂.</li>
+        <li>As colisões são tratadas como instantâneas. O tempo de contato da esfera com a superfície, de alguns milissegundos, é desprezado.</li>
+        <li>Um impacto é o primeiro instante em que o som ultrapassa o limiar. Depois de cada impacto, o detector espera o som da ressonância baixar antes de aceitar um novo impacto. Um limiar alto pode atrasar a detecção de impactos fracos; um limiar baixo pode marcar ruído como impacto.</li>
+        <li>Para esferas muito leves, como a bola de pingue-pongue, a resistência do ar deixa de ser desprezível e as alturas calculadas ficam menos confiáveis.</li>
+      </ul>
+      <p>No modelo proporcional, o coeficiente a é a fração de energia mecânica conservada em cada colisão, e o coeficiente de restituição é e = √a. O modelo afim admite um termo constante b, que a física do problema não prevê.</p>
+    </details>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => isFinite(v) ? v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}) : '—';
+const num = s => { const v = parseFloat(String(s).replace(',','.')); return isFinite(v) && v > 0 ? v : NaN; };
+const G = 9.81, MAX_IMP = 6;
+const CORES = ['#1565c0','#e65100','#6a1b9a','#00796b'];
+const CHAVE = 'simfis_colisoes_inelasticas_v1';
+
+// ================= captura e detecção dos impactos =================
+// O som é recebido por um AudioWorklet, que roda na linha de áudio do navegador: mesmo
+// que a página demore para desenhar, nenhuma amostra se perde, e o tempo é contado pelo
+// número de amostras recebidas. Cada bloco chega com a sua posição e é gravado nela.
+let amostras = null, preenchido = 0, taxa = 48000, impactos = [], ouvindo = false;
+let ctxAudio = null, fluxo = null, fonte = null, no = null, sumidouro = null, base = null, pico = 0, det = null;
+const MAX_S = 20;
+const limiar = () => +$('limiar').value, intervaloMin = () => +$('intervalo').value;
+
+function status(t, cls){ const s = $('status'); s.textContent = t; s.className = 'status' + (cls ? ' ' + cls : ''); }
+
+// Detector de impactos. Um impacto é registrado quando o som ultrapassa o limiar e o
+// detector está "armado". Depois de cada impacto o detector se desarma e só volta a se
+// armar quando o valor eficaz do som (média em 5 ms) fica abaixo da metade do limiar por
+// 10 ms: assim a ressonância da mesa e o eco do próprio impacto não contam como novo
+// impacto. Além disso, entre dois impactos é preciso passar o intervalo mínimo; entre o
+// 1º e o 2º, pelo menos 0,15 s (um ressalto de 3 cm); e, a partir daí, pelo menos 40% do
+// intervalo anterior (energia retida acima de 16% por colisão).
+function novoDetector(fs, lim, gap){
+  return {fs, lim, gapN: Math.round(gap*fs), quietN: Math.round(0.010*fs),
+          primeiro: Math.round(0.15*fs), dec: Math.exp(-1/(0.005*fs)), ms: 0, armado: true, quiet: 0,
+          ult: -Infinity, ant: 0, i: 0, hits: []};
+}
+function alimentar(d, x, ate){
+  for(let i = d.i; i < ate; i++){
+    const a = x[i] < 0 ? -x[i] : x[i];
+    d.ms = d.dec*d.ms + (1 - d.dec)*a*a;          // média quadrática móvel (5 ms)
+    if(!d.armado){
+      if(d.ms < 0.25*d.lim*d.lim){ if(++d.quiet >= d.quietN) d.armado = true; } else d.quiet = 0;
+    }
+    if(d.armado && a >= d.lim && d.hits.length < MAX_IMP){
+      const trava = d.ant ? Math.max(d.gapN, Math.round(0.4*d.ant)) : Math.max(d.gapN, d.primeiro);
+      if(i - d.ult >= trava){
+        if(isFinite(d.ult)) d.ant = i - d.ult;
+        d.hits.push(i); d.ult = i; d.armado = false; d.quiet = 0;
+      }
+    }
+  }
+  d.i = Math.max(d.i, ate);
+  return d.hits;
+}
+function detectar(x, n, fs, lim, gap){ const d = novoDetector(fs, lim, gap); return alimentar(d, x, n).slice(); }
+
+function resultadoLancamento(){
+  const t = impactos.map(i => i/taxa);
+  const dt = []; for(let k = 1; k < t.length; k++) dt.push(t[k] - t[k-1]);
+  const h = dt.map(x => G*x*x/8);
+  const h0 = h.length >= 2 ? h[0]*h[0]/h[1] : NaN;
+  return {dt, h, h0};
+}
+
+function atualizarCaptura(){
+  $('btnDescartar').disabled = !amostras && !ouvindo;
+  $('vLimiar').textContent = fmt(limiar(),2);
+  $('vIntervalo').textContent = fmt(intervaloMin(),2) + ' s';
+  $('marcaLimiar').style.left = Math.min(99.6, limiar()*100) + '%';
+  if(amostras && !ouvindo) impactos = detectar(amostras, preenchido, taxa, limiar(), intervaloMin());
+  desenharSom(); preencherImpactos();
+}
+
+function preencherImpactos(){
+  const {dt, h, h0} = resultadoLancamento();
+  const tb = $('tbImpactos');
+  if(!dt.length){
+    tb.innerHTML = `<tr><td colspan="4" class="vazio">${impactos.length === 1 ? 'Apenas um impacto detectado.' : 'Nenhum lançamento registrado ainda.'}</td></tr>`;
+    $('h0').textContent = ''; $('btnRegistrar').disabled = true; return;
+  }
+  // Fisicamente, cada intervalo é menor que o anterior (energia retida abaixo de 100%).
+  const suspeito = dt.map((x,k) => k > 0 && x > dt[k-1]);
+  tb.innerHTML = dt.map((x,k) => `<tr${suspeito[k] ? ' class="suspeito"' : ''}><td>${k+1}</td><td>${fmt(x,3)}</td><td>${fmt(100*h[k],2)}</td><td>${k ? fmt(100*h[k]/h[k-1],1) : '—'}</td></tr>`).join('');
+  let txt = isFinite(h0) ? `Altura de largada estimada pelo modelo: h₀ = h₁²/h₂ = ${fmt(100*h0,2)} cm.` : 'São necessários dois intervalos para estimar h₀.';
+  if(suspeito.some(Boolean)) txt += ' Atenção: há intervalo maior que o anterior, o que indica um impacto falso ou perdido. Confira as marcas no gráfico do som e ajuste o limiar ou o intervalo mínimo.';
+  $('h0').textContent = txt;
+  $('btnRegistrar').disabled = ouvindo || dt.length < 2;
+}
+
+const cvS = $('cvSom'), ctxS = cvS.getContext('2d');
+function desenharSom(){
+  const W = cvS.width, H = cvS.height;
+  ctxS.clearRect(0,0,W,H);
+  const L = 10, R = 10, T = 22, B = 30, ph = H - T - B, mid = T + ph/2, amp = ph/2 - 4;
+  ctxS.fillStyle = '#f6f8fa'; ctxS.fillRect(0,0,W,H);
+  ctxS.strokeStyle = '#e4eaf0'; ctxS.lineWidth = 1;
+  ctxS.beginPath(); ctxS.moveTo(L, mid); ctxS.lineTo(W-R, mid); ctxS.stroke();
+  const lim = Math.min(1, limiar());
+  ctxS.setLineDash([6,5]); ctxS.strokeStyle = '#b71c1c';
+  ctxS.beginPath(); ctxS.moveTo(L, mid - lim*amp); ctxS.lineTo(W-R, mid - lim*amp);
+  ctxS.moveTo(L, mid + lim*amp); ctxS.lineTo(W-R, mid + lim*amp); ctxS.stroke();
+  ctxS.setLineDash([]);
+  ctxS.font = '13px "Segoe UI", Arial';
+  const x = amostras, nTot = preenchido;
+  if(!x || !nTot){
+    ctxS.fillStyle = '#5c6b7a'; ctxS.textAlign = 'left';
+    ctxS.fillText(ouvindo ? 'Ouvindo…' : 'O som do lançamento aparece aqui.', L+6, H-10); return;
+  }
+  const imp = impactos;
+  let a = 0, b = nTot;
+  if(imp.length){ a = Math.max(0, imp[0] - Math.round(0.25*taxa)); b = Math.min(nTot, imp[imp.length-1] + Math.round(0.45*taxa)); }
+  else if(ouvindo){ a = Math.max(0, nTot - 3*taxa); }
+  const pw = W - L - R, n = Math.max(1, b - a), por = n/pw;
+  ctxS.strokeStyle = '#1565c0'; ctxS.beginPath();
+  for(let px = 0; px < pw; px++){
+    let lo = 0, hi = 0;
+    const s0 = Math.floor(a + px*por), s1 = Math.min(b, Math.floor(a + (px+1)*por) + 1);
+    for(let i = s0; i < s1; i++){ const v = x[i]; if(v < lo) lo = v; if(v > hi) hi = v; }
+    ctxS.moveTo(L+px+.5, mid - Math.min(1,hi)*amp); ctxS.lineTo(L+px+.5, mid - Math.max(-1,lo)*amp);
+  }
+  ctxS.stroke();
+  ctxS.strokeStyle = '#e65100'; ctxS.fillStyle = '#e65100'; ctxS.lineWidth = 2; ctxS.textAlign = 'left';
+  ctxS.font = '600 13px "Segoe UI", Arial';
+  imp.forEach((i,k) => {
+    const xx = L + (i - a)/n*pw; if(xx < L || xx > W-R) return;
+    ctxS.beginPath(); ctxS.moveTo(xx, T-6); ctxS.lineTo(xx, T+ph); ctxS.stroke();
+    ctxS.fillText(String(k+1), xx+4, T+6);
+  });
+  ctxS.lineWidth = 1; ctxS.fillStyle = '#5c6b7a'; ctxS.font = '12px "Segoe UI", Arial';
+  const seg = n/taxa, passo = seg > 4 ? 1 : seg > 2 ? 0.5 : 0.25;
+  for(let t = 0; t <= seg + 1e-9; t += passo){
+    const xx = L + t/seg*pw;
+    ctxS.fillRect(xx, T+ph+2, 1, 5);
+    ctxS.textAlign = xx > W - 50 ? 'right' : 'left';
+    ctxS.fillText(fmt(t,2) + ' s', xx + (xx > W - 50 ? -2 : 3), H-8);
+  }
+}
+
+// Recebe um bloco de som que começa no quadro "quadro" do relógio do áudio.
+function receberBloco(quadro, dados){
+  if(!ouvindo) return;
+  if(base === null) base = quadro;
+  const pos = quadro - base;
+  if(pos < 0 || pos >= amostras.length) return;
+  const n = Math.min(dados.length, amostras.length - pos);
+  amostras.set(n === dados.length ? dados : dados.subarray(0, n), pos);
+  for(let i = 0; i < n; i++){ const v = dados[i] < 0 ? -dados[i] : dados[i]; if(v > pico) pico = v; }
+  preenchido = Math.max(preenchido, pos + n);
+  impactos = alimentar(det, amostras, preenchido).slice();
+  if(impactos.length >= MAX_IMP) setTimeout(() => parar('Seis impactos registrados.'), 0);
+  else if(impactos.length >= 2 && preenchido - impactos[impactos.length-1] > 1.5*taxa) setTimeout(() => parar('A esfera parou de quicar.'), 0);
+  else if(preenchido >= amostras.length) setTimeout(() => parar('Registro encerrado após 20 s.'), 0);
+}
+
+const CODIGO_WORKLET = `
+class Gravador extends AudioWorkletProcessor {
+  constructor(){ super(); this.buf = new Float32Array(2048); this.n = 0; this.total = 0; }
+  process(entradas){
+    const c = entradas[0] && entradas[0][0];
+    if(!c) return true;
+    if(this.n + c.length > this.buf.length) this.enviar();
+    this.buf.set(c, this.n); this.n += c.length;
+    if(this.n >= this.buf.length) this.enviar();
+    return true;
+  }
+  enviar(){
+    this.port.postMessage({q: this.total, d: this.buf.slice(0, this.n)});
+    this.total += this.n; this.n = 0;
+  }
+}
+registerProcessor('gravador-impactos', Gravador);`;
+
+async function ouvir(){
+  if(ouvindo){ parar('Registro interrompido.'); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    status('Este navegador não dá acesso ao microfone. Use “Enviar gravação”.', 'erro'); return;
+  }
+  try{
+    fluxo = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  }catch(e){
+    status('Sem acesso ao microfone. Autorize o microfone no navegador ou use “Enviar gravação”.', 'erro'); return;
+  }
+  ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+  await ctxAudio.resume();
+  taxa = ctxAudio.sampleRate;
+  amostras = new Float32Array(MAX_S*taxa); preenchido = 0; impactos = []; base = null; pico = 0;
+  det = novoDetector(taxa, limiar(), intervaloMin());
+  fonte = ctxAudio.createMediaStreamSource(fluxo);
+  sumidouro = ctxAudio.createGain(); sumidouro.gain.value = 0; sumidouro.connect(ctxAudio.destination);
+  let worklet = false;
+  if(ctxAudio.audioWorklet && window.AudioWorkletNode){
+    try{
+      try{
+        await ctxAudio.audioWorklet.addModule('data:application/javascript;charset=utf-8,' + encodeURIComponent(CODIGO_WORKLET));
+      }catch(e1){
+        const url = URL.createObjectURL(new Blob([CODIGO_WORKLET], {type:'application/javascript'}));
+        await ctxAudio.audioWorklet.addModule(url);
+        URL.revokeObjectURL(url);
+      }
+      no = new AudioWorkletNode(ctxAudio, 'gravador-impactos', {numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit'});
+      no.port.onmessage = ev => receberBloco(ev.data.q, ev.data.d);
+      worklet = true;
+    }catch(e){ worklet = false; }
+  }
+  if(!worklet){
+    // navegadores sem AudioWorklet: os blocos chegam pela linha principal, em sequência
+    let cont = 0;
+    no = ctxAudio.createScriptProcessor(2048, 1, 1);
+    no.onaudioprocess = ev => { const d = new Float32Array(ev.inputBuffer.getChannelData(0)); receberBloco(cont, d); cont += d.length; };
+  }
+  ouvindo = true;
+  fonte.connect(no); no.connect(sumidouro);
+  $('btnMic').textContent = '■ Parar'; $('btnMic').classList.add('rec');
+  status('Ouvindo… solte a esfera ao lado do celular.', 'vivo');
+  lacoVivo();
+}
+function lacoVivo(){
+  if(!ouvindo) return;
+  $('nivel').style.width = Math.min(100, pico*100) + '%'; pico = 0;
+  if(impactos.length) status(`Ouvindo… ${impactos.length} impacto${impactos.length > 1 ? 's' : ''}.`, 'vivo');
+  preencherImpactos(); desenharSom();
+  setTimeout(lacoVivo, 150);
+}
+function parar(msg){
+  if(!ouvindo) return;
+  ouvindo = false;
+  try{ fonte.disconnect(); no.disconnect(); sumidouro.disconnect(); }catch(e){}
+  if(no && no.port) no.port.onmessage = null;
+  if(fluxo) fluxo.getTracks().forEach(t => t.stop());
+  if(ctxAudio) ctxAudio.close();
+  impactos = detectar(amostras, preenchido, taxa, limiar(), intervaloMin());
+  $('btnMic').textContent = '● Ouvir pelo microfone'; $('btnMic').classList.remove('rec');
+  $('nivel').style.width = '0';
+  status(`${msg} ${impactos.length} impactos detectados.`);
+  atualizarCaptura();
+}
+
+async function lerArquivo(f){
+  if(!f) return;
+  if(ouvindo) parar('Registro interrompido.');
+  status('Lendo a gravação…');
+  try{
+    const buf = await f.arrayBuffer();
+    const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 2, 44100);
+    const au = await new Promise((ok, falha) => { const p = off.decodeAudioData(buf, ok, falha); if(p && p.catch) p.catch(falha); });
+    const n = au.length, nc = au.numberOfChannels, mix = new Float32Array(n);
+    for(let c = 0; c < nc; c++){ const d = au.getChannelData(c); for(let i = 0; i < n; i++) mix[i] += d[i]/nc; }
+    amostras = mix; preenchido = n; taxa = au.sampleRate;
+    impactos = detectar(amostras, preenchido, taxa, limiar(), intervaloMin());
+    status(`Gravação lida (${fmt(n/taxa,1)} s): ${impactos.length} impactos detectados.`);
+    if(!$('nome').value) $('nome').value = f.name.replace(/\.[^.]+$/,'');
+    atualizarCaptura();
+  }catch(e){
+    status('Não foi possível ler o arquivo. Use uma gravação .m4a, .mp3, .wav ou .ogg.', 'erro');
+  }
+  $('arquivo').value = '';
+}
+
+// ================= lançamentos registrados =================
+let series = [];
+try{ series = JSON.parse(localStorage.getItem(CHAVE)) || []; }catch(e){ series = []; }
+const salvar = () => { try{ localStorage.setItem(CHAVE, JSON.stringify(series)); }catch(e){} };
+
+function adicionarSerie(nome, h, origem, dt){
+  if(series.length >= 4) series.shift();
+  series.push({nome: nome || ('Esfera ' + (series.length + 1)), h, origem, dt: dt || null});
+  salvar(); atualizarGrafico();
+}
+function registrarCaptura(){
+  const {dt, h, h0} = resultadoLancamento();
+  if(dt.length < 2) return;
+  adicionarSerie($('nome').value.trim(), [h0, ...h.slice(0,5)], 'microfone', dt.slice(0,5));
+  $('nome').value = '';
+  status('Lançamento registrado no gráfico.');
+}
+function pares(s){
+  const out = [];
+  for(let n = 1; n < s.h.length; n++) if(isFinite(s.h[n-1]) && isFinite(s.h[n]) && s.h[n-1] > 0 && s.h[n] > 0) out.push({n, x: s.h[n-1], y: s.h[n]});
+  return out;
+}
+function modeloSerie(p, tipo){
+  if(tipo === 'nenhum' || p.length < 2) return null;
+  if(tipo === 'prop'){
+    const a = p.reduce((s,q) => s + q.x*q.y, 0) / p.reduce((s,q) => s + q.x*q.x, 0);
+    return {a, b:0};
+  }
+  const N = p.length, mx = p.reduce((s,q) => s + q.x, 0)/N, my = p.reduce((s,q) => s + q.y, 0)/N;
+  const sxx = p.reduce((s,q) => s + (q.x-mx)**2, 0);
+  if(sxx === 0) return null;
+  const a = p.reduce((s,q) => s + (q.x-mx)*(q.y-my), 0)/sxx;
+  return {a, b: my - a*mx};
+}
+function eqTexto(M, tipo){
+  if(tipo === 'prop') return 'hₙ = ' + fmt(M.a,3) + '·hₙ₋₁';
+  const bcm = M.b*100, z = Math.abs(bcm) < 0.005 ? 0 : bcm;
+  return 'hₙ = ' + fmt(M.a,3) + '·hₙ₋₁ ' + (z < 0 ? '− ' : '+ ') + fmt(Math.abs(z),2) + ' cm';
+}
+
+const cvH = $('cvH'), ctxH = cvH.getContext('2d');
+function atualizarGrafico(){
+  const tipo = $('modelo').value;
+  const dados = series.map((s,i) => { const p = pares(s); return {s, i, p, M: modeloSerie(p, tipo)}; });
+  const W = cvH.width, H = cvH.height, L = 74, Rm = 20, T = 34, B = 56, pw = W-L-Rm, ph = H-T-B;
+  ctxH.clearRect(0,0,W,H);
+  const todos = dados.flatMap(d => d.p);
+  const passo = 0.05;
+  let mx = Math.max(0.2, ...todos.map(q => q.x)), my = Math.max(0.2, ...todos.map(q => q.y));
+  mx = Math.ceil(mx*1.08/passo)*passo; my = Math.ceil(my*1.08/passo)*passo;
+  const X = v => L + v/mx*pw, Y = v => T + ph*(1 - v/my);
+  ctxH.strokeStyle = '#e4eaf0'; ctxH.lineWidth = 1; ctxH.font = '13px "Segoe UI", Arial'; ctxH.fillStyle = '#5c6b7a';
+  const pT = mx > 0.6 ? 0.1 : 0.05;
+  for(let v = 0; v <= my + 1e-9; v += (my > 0.6 ? 0.1 : 0.05)){
+    ctxH.beginPath(); ctxH.moveTo(L, Y(v)); ctxH.lineTo(W-Rm, Y(v)); ctxH.stroke();
+    ctxH.textAlign = 'right'; ctxH.fillText(fmt(v,2), L-8, Y(v)+4);
+  }
+  for(let v = 0; v <= mx + 1e-9; v += pT){
+    ctxH.beginPath(); ctxH.moveTo(X(v), T); ctxH.lineTo(X(v), T+ph); ctxH.stroke();
+    ctxH.textAlign = 'center'; ctxH.fillText(fmt(v,2), X(v), T+ph+20);
+  }
+  ctxH.strokeStyle = '#9aa7b3'; ctxH.lineWidth = 1.5; ctxH.strokeRect(L, T, pw, ph);
+  ctxH.fillStyle = '#1e2a36'; ctxH.font = '600 15px "Segoe UI", Arial'; ctxH.textAlign = 'left';
+  ctxH.fillText('Altura de ressalto, hₙ (m)', L, 22);
+  ctxH.font = '13px "Segoe UI", Arial'; ctxH.fillStyle = '#5c6b7a'; ctxH.textAlign = 'center';
+  ctxH.fillText('Altura de queda, hₙ₋₁ (m)', L + pw/2, H - 10);
+  if(!series.length){
+    ctxH.fillStyle = '#5c6b7a'; ctxH.font = '15px "Segoe UI", Arial';
+    ctxH.fillText('Registre um lançamento para ver os pontos.', L + pw/2, T + ph/2);
+  }
+  // modelos (abaixo dos pontos)
+  ctxH.save(); ctxH.beginPath(); ctxH.rect(L,T,pw,ph); ctxH.clip();
+  dados.forEach(d => {
+    if(!d.M) return;
+    const x0 = tipo === 'prop' ? 0 : Math.min(...d.p.map(q => q.x))*0.8, x1 = Math.max(...d.p.map(q => q.x))*1.1;
+    ctxH.strokeStyle = series.length === 1 ? '#2e7d32' : CORES[d.i % 4]; ctxH.lineWidth = 2;
+    if(series.length > 1) ctxH.setLineDash([8,5]);
+    ctxH.beginPath(); ctxH.moveTo(X(x0), Y(d.M.a*x0 + d.M.b)); ctxH.lineTo(X(x1), Y(d.M.a*x1 + d.M.b)); ctxH.stroke();
+    ctxH.setLineDash([]);
+  });
+  ctxH.restore();
+  dados.forEach(d => {
+    ctxH.fillStyle = CORES[d.i % 4]; ctxH.strokeStyle = '#ffffff'; ctxH.lineWidth = 1.5;
+    d.p.forEach(q => { ctxH.beginPath(); ctxH.arc(X(q.x), Y(q.y), 5.5, 0, 2*Math.PI); ctxH.fill(); ctxH.stroke(); });
+  });
+  // um único lançamento com modelo: equação no canto superior esquerdo, como nas demais simulações
+  if(series.length === 1 && dados[0].M){
+    const txt = eqTexto(dados[0].M, tipo);
+    ctxH.font = '16px "Cambria Math", Georgia, serif'; ctxH.textAlign = 'left';
+    const larg = ctxH.measureText(txt).width;
+    ctxH.fillStyle = 'rgba(255,255,255,.88)'; ctxH.fillRect(L+8, T+8, larg+14, 26);
+    ctxH.fillStyle = '#2e7d32'; ctxH.fillText(txt, L+15, T+27);
+  }
+  // tabela dos lançamentos
+  const comModelo = tipo !== 'nenhum';
+  $('thSeries').innerHTML = `<tr><th class="esq">Lançamento</th><th>Pontos</th>${comModelo ? '<th>Modelo</th><th>Energia conservada por colisão, a (%)</th><th>Coef. de restituição, e = √a</th>' : ''}<th></th></tr>`;
+  $('tbSeries').innerHTML = series.length ? dados.map(d => `<tr>
+      <td class="esq"><span class="serie-dot" style="background:${CORES[d.i % 4]}"></span>${esc(d.s.nome)}</td>
+      <td>${d.p.length}</td>
+      ${comModelo ? (d.M ? `<td>${eqTexto(d.M, tipo)}</td><td>${fmt(100*d.M.a,1)}</td><td>${fmt(d.M.a > 0 ? Math.sqrt(d.M.a) : NaN,3)}</td>` : '<td colspan="3">pontos insuficientes</td>') : ''}
+      <td><button class="rm" data-rm="${d.i}">remover</button></td></tr>`).join('')
+    : `<tr><td colspan="${comModelo ? 6 : 3}" class="vazio esq">Nenhum lançamento registrado.</td></tr>`;
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { series.splice(+b.dataset.rm, 1); salvar(); atualizarGrafico(); });
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+
+// digitação manual
+$('cellsManual').innerHTML = ['h₀','h₁','h₂','h₃','h₄','h₅'].map((r,k) => `<label>${r} (cm)<input id="hm${k}" inputmode="decimal" autocomplete="off"></label>`).join('');
+$('btnManual').onclick = () => { $('manual').hidden = !$('manual').hidden; };
+$('btnAddManual').onclick = () => {
+  const h = [0,1,2,3,4,5].map(k => num($('hm'+k).value)/100);
+  if(h.filter(isFinite).length < 3){ status('Digite pelo menos três alturas consecutivas.', 'erro'); return; }
+  adicionarSerie($('nomeManual').value.trim(), h, 'digitado');
+  [0,1,2,3,4,5].forEach(k => $('hm'+k).value = ''); $('nomeManual').value = '';
+};
+// exemplo: bola de roll-on sobre madeira (Pinto e Saraiva, Gazeta de Física, 2023)
+$('btnExemplo').onclick = () => adicionarSerie('Exemplo: roll-on sobre madeira', [0.4325,0.3116,0.2245,0.1666,0.1248,0.0931], 'exemplo');
+
+// exportação
+$('btnCSV').onclick = () => {
+  if(!series.length){ status('Não há lançamentos para exportar.', 'erro'); return; }
+  const vg = v => isFinite(v) ? String(+v.toFixed(5)).replace('.', ',') : '';
+  const linhas = ['# SimFis — Análise de colisões inelásticas', 'lancamento;origem;n;intervalo_s;altura_queda_m;altura_ressalto_m'];
+  series.forEach(s => pares(s).forEach(q => linhas.push([s.nome, s.origem, q.n, s.dt ? vg(s.dt[q.n-1]) : '', vg(q.x), vg(q.y)].join(';'))));
+  const blob = new Blob(['﻿' + linhas.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'simfis_colisoes_inelasticas.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// Descarta o lançamento atual (por exemplo, quando o barulho atrapalhou) sem mexer no gráfico.
+function descartar(){
+  if(ouvindo){
+    ouvindo = false;
+    try{ fonte.disconnect(); no.disconnect(); sumidouro.disconnect(); }catch(e){}
+    if(no && no.port) no.port.onmessage = null;
+    if(fluxo) fluxo.getTracks().forEach(t => t.stop());
+    if(ctxAudio) ctxAudio.close();
+    $('btnMic').textContent = '● Ouvir pelo microfone'; $('btnMic').classList.remove('rec');
+    $('nivel').style.width = '0';
+  }
+  amostras = null; preenchido = 0; impactos = [];
+  $('nome').value = '';
+  atualizarCaptura();
+  status('Lançamento descartado. Pronto para registrar de novo.');
+}
+// Apaga o lançamento atual e todos os registrados. O primeiro toque pede confirmação.
+let confirmaReinicio = null;
+function reiniciarTudo(){
+  const b = $('btnReiniciar');
+  if(!confirmaReinicio){
+    b.textContent = 'Toque de novo para apagar tudo'; b.classList.add('rec');
+    confirmaReinicio = setTimeout(() => { confirmaReinicio = null; b.textContent = '↺ Reiniciar tudo'; b.classList.remove('rec'); }, 4000);
+    return;
+  }
+  clearTimeout(confirmaReinicio); confirmaReinicio = null;
+  b.textContent = '↺ Reiniciar tudo'; b.classList.remove('rec');
+  series = []; salvar();
+  $('modelo').value = 'nenhum';
+  descartar();
+  atualizarGrafico();
+  status('Todos os dados foram apagados. Pronto para começar de novo.');
+}
+
+$('btnMic').onclick = ouvir;
+$('btnDescartar').onclick = descartar;
+$('btnReiniciar').onclick = reiniciarTudo;
+$('arquivo').onchange = e => lerArquivo(e.target.files[0]);
+$('limiar').oninput = atualizarCaptura;
+$('intervalo').oninput = atualizarCaptura;
+$('btnRegistrar').onclick = registrarCaptura;
+$('modelo').onchange = atualizarGrafico;
+
+atualizarCaptura(); atualizarGrafico();
+</script>
+</body>
+</html>
